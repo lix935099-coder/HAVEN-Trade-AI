@@ -61,7 +61,8 @@ function setup(rows = samples, calculate = (product) => calculated(product)) {
 
 it('shows imported US and German rows, then loads complete editable input', async () => {
   setup();
-  const list = await screen.findByRole('region', { name: 'SKU 商品列表' });
+  const list = screen.getByRole('region', { name: 'SKU 商品列表' });
+  await waitFor(() => expect(within(list).getAllByRole('checkbox').length).toBeGreaterThan(0));
   expect(within(list).getByText('DEMO-US')).toBeTruthy();
   expect(within(list).getByText('DEMO-EU-DE')).toBeTruthy();
   expect(within(list).getByText('USD 100.00')).toBeTruthy();
@@ -80,7 +81,8 @@ it('measures selected SKUs independently and preserves success beside failure', 
     assumptions: [], review_reasons: ['POLICY_COVERAGE_UNKNOWN'], matched_policies: [], evidence_pack: {},
     tax: { status: 'NOT_COMPUTABLE', reason: 'POLICY_COVERAGE_UNKNOWN', tax_items: [], coverage: null }, profit: null,
   } : calculated(product));
-  const list = await screen.findByRole('region', { name: 'SKU 商品列表' });
+  const list = screen.getByRole('region', { name: 'SKU 商品列表' });
+  await waitFor(() => expect(within(list).getAllByRole('checkbox').length).toBeGreaterThan(0));
   fireEvent.click(within(list).getByRole('checkbox', { name: '选择 DEMO-US' }));
   fireEvent.click(within(list).getByRole('checkbox', { name: '选择 DEMO-EU-DE' }));
   fireEvent.click(within(list).getByRole('button', { name: /批量独立测算/ }));
@@ -98,7 +100,8 @@ it('measures selected SKUs independently and preserves success beside failure', 
 
 it('invalidates only the edited SKU result and revalidates its values', async () => {
   const { requests } = setup();
-  const list = await screen.findByRole('region', { name: 'SKU 商品列表' });
+  const list = screen.getByRole('region', { name: 'SKU 商品列表' });
+  await waitFor(() => expect(within(list).getAllByRole('checkbox').length).toBeGreaterThan(0));
   fireEvent.click(within(list).getByRole('checkbox', { name: '选择 DEMO-US' }));
   fireEvent.click(within(list).getByRole('checkbox', { name: '选择 DEMO-EU-DE' }));
   fireEvent.click(within(list).getByRole('button', { name: /批量独立测算/ }));
@@ -129,7 +132,8 @@ it('limits concurrent batch requests to three', async () => {
     active--;
     return calculated(product);
   });
-  const list = await screen.findByRole('region', { name: 'SKU 商品列表' });
+  const list = screen.getByRole('region', { name: 'SKU 商品列表' });
+  await waitFor(() => expect(within(list).getAllByRole('checkbox').length).toBeGreaterThan(0));
   for (const row of rows) fireEvent.click(within(list).getByRole('checkbox', { name: `选择 ${row.sku}` }));
   fireEvent.click(within(list).getByRole('button', { name: /批量独立测算/ }));
   await within(list).findAllByText('USD 45.50');
@@ -142,7 +146,8 @@ it('keeps a successful SKU when another v3 request fails', async () => {
     if (product.market === 'EU') throw Error('德国测算服务暂时不可用');
     return calculated(product);
   });
-  const list = await screen.findByRole('region', { name: 'SKU 商品列表' });
+  const list = screen.getByRole('region', { name: 'SKU 商品列表' });
+  await waitFor(() => expect(within(list).getAllByRole('checkbox').length).toBeGreaterThan(0));
   fireEvent.click(within(list).getByRole('checkbox', { name: '选择 DEMO-US' }));
   fireEvent.click(within(list).getByRole('checkbox', { name: '选择 DEMO-EU-DE' }));
   fireEvent.click(within(list).getByRole('button', { name: /批量独立测算/ }));
@@ -154,7 +159,8 @@ it('keeps a successful SKU when another v3 request fails', async () => {
 
 it('keeps a legacy row with missing sale price visible but blocks its request', async () => {
   const { requests } = setup([{ ...samples[0], sale_price: null }]);
-  const list = await screen.findByRole('region', { name: 'SKU 商品列表' });
+  const list = screen.getByRole('region', { name: 'SKU 商品列表' });
+  await waitFor(() => expect(within(list).getAllByRole('checkbox').length).toBeGreaterThan(0));
   expect(within(list).getByText('待补充输入')).toBeTruthy();
   fireEvent.click(within(list).getByRole('checkbox', { name: '选择 DEMO-US' }));
   fireEvent.click(within(list).getByRole('button', { name: /批量独立测算/ }));
@@ -164,7 +170,8 @@ it('keeps a legacy row with missing sale price visible but blocks its request', 
 
 it('rejects reimporting a duplicate SKU into the current list', async () => {
   setup([samples[0]]);
-  const list = await screen.findByRole('region', { name: 'SKU 商品列表' });
+  const list = screen.getByRole('region', { name: 'SKU 商品列表' });
+  await waitFor(() => expect(within(list).getAllByRole('checkbox').length).toBeGreaterThan(0));
   await within(list).findByText('DEMO-US');
   fireEvent.click(screen.getByRole('button', { name: '导入 CSV' }));
   await screen.findByText(/当前页面已有同名 SKU/);
@@ -178,7 +185,8 @@ it('ignores an in-flight response after the policy date changes', async () => {
     calls++;
     return calls === 1 ? new Promise((resolve) => { finishFirst = resolve; }) : calculated(samples[0]);
   });
-  const list = await screen.findByRole('region', { name: 'SKU 商品列表' });
+  const list = screen.getByRole('region', { name: 'SKU 商品列表' });
+  await waitFor(() => expect(within(list).getAllByRole('checkbox').length).toBeGreaterThan(0));
   fireEvent.click(within(list).getByRole('checkbox', { name: '选择 DEMO-US' }));
   fireEvent.click(within(list).getByRole('button', { name: /批量独立测算/ }));
   await within(list).findByText('测算中');
