@@ -1,0 +1,15 @@
+.git
+.env
+.env.*
+.local-data
+.local-runtime
+.venv
+frontend
+docs
+**/__pycache__
+**/.pytest_cache
+**/artifacts
+**/node_modules
+**/.env
+**/.env.*
+**/*.log

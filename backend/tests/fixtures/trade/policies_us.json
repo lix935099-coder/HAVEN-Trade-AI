@@ -1,0 +1,120 @@
+[
+  {
+    "policy_id": "us-test-effective",
+    "market": "US",
+    "status": "EFFECTIVE",
+    "effective_from": "2026-11-01",
+    "effective_to": "2026-11-30",
+    "version": "2026.11",
+    "source_url": "https://example.invalid/us-test-effective",
+    "rules": [
+      {
+        "fee_type": "FIXED_PARCEL_FEE",
+        "origin": "CN",
+        "hs_prefix": "4202",
+        "max_value": "150.00",
+        "value_currency": "USD",
+        "fixed_amount": {
+          "amount": "3.50",
+          "currency": "USD"
+        }
+      },
+      {
+        "fee_type": "AD_VALOREM_DUTY",
+        "origin": "CN",
+        "hs_prefix": "420292",
+        "min_value": "10.00",
+        "max_value": "150.00",
+        "value_currency": "USD",
+        "rate": "0.10"
+      }
+    ]
+  },
+  {
+    "policy_id": "us-test-announced",
+    "market": "US",
+    "status": "ANNOUNCED",
+    "effective_from": "2026-12-01",
+    "version": "2026.12",
+    "source_url": "https://example.invalid/us-test-announced",
+    "rules": [
+      {
+        "fee_type": "AD_VALOREM_DUTY",
+        "origin": "CN",
+        "hs_prefix": "420292",
+        "rate": "0.20"
+      }
+    ]
+  },
+  {
+    "policy_id": "us-test-expired",
+    "market": "US",
+    "status": "EFFECTIVE",
+    "effective_from": "2026-10-01",
+    "effective_to": "2026-10-31",
+    "version": "test",
+    "source_url": "https://example.invalid/us-test-expired",
+    "rules": [
+      {
+        "fee_type": "AD_VALOREM_DUTY",
+        "rate": "0.90"
+      }
+    ]
+  },
+  {
+    "policy_id": "us-test-future",
+    "market": "US",
+    "status": "EFFECTIVE",
+    "effective_from": "2027-01-01",
+    "version": "test",
+    "source_url": "https://example.invalid/us-test-future",
+    "rules": [
+      {
+        "fee_type": "AD_VALOREM_DUTY",
+        "rate": "0.90"
+      }
+    ]
+  },
+  {
+    "policy_id": "us-test-draft",
+    "market": "US",
+    "status": "DRAFT",
+    "effective_from": "2026-11-01",
+    "version": "test",
+    "source_url": "https://example.invalid/us-test-draft",
+    "rules": [
+      {
+        "fee_type": "AD_VALOREM_DUTY",
+        "rate": "0.90"
+      }
+    ]
+  },
+  {
+    "policy_id": "us-test-risk",
+    "market": "US",
+    "status": "RISK_SIGNAL",
+    "effective_from": "2026-11-01",
+    "version": "test",
+    "source_url": "https://example.invalid/us-test-risk",
+    "rules": [
+      {
+        "fee_type": "AD_VALOREM_DUTY",
+        "rate": "0.90"
+      }
+    ]
+  },
+  {
+    "policy_id": "us-test-retired",
+    "market": "US",
+    "status": "EXPIRED",
+    "effective_from": "2026-11-01",
+    "version": "test",
+    "source_url": "https://example.invalid/us-test-retired",
+    "rules": [
+      {
+        "fee_type": "AD_VALOREM_DUTY",
+        "rate": "0.90"
+      }
+    ]
+  }
+]

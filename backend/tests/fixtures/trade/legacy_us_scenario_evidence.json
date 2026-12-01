@@ -1,0 +1,5267 @@
+{
+  "version": "haven.evidence.v2",
+  "snapshot_id": "f5b5ffca-023a-404a-b4be-48fcd19996f1",
+  "status": "COMPUTED",
+  "policy_dataset": {
+    "source_kind": "simulated",
+    "label": "HAVEN synthetic demo policy dataset",
+    "version": "haven-demo.v1"
+  },
+  "input_provenance": "caller_provided",
+  "financial_basis": {
+    "metric": "单件贡献利润",
+    "revenue": "单件售价按扣除代收销售税后的销售收入填报；系统不自动拆税。",
+    "currency": "单个商品的售价、采购、包装、物流、计税价格及税费必须使用同一币种；无自动汇率换算。",
+    "costs": "采购、包装、头程、尾程与税费分别填报；已含在采购价中的同项费用应先拆分，避免重复扣减。",
+    "rates": "平台、广告及退货损失费率均乘单件售价，逐项舍入到分；退货损失率不是退货发生率。",
+    "vat": "可抵扣进口 VAT 展示税款、贡献成本记零，不代表无需支付；抵扣事实由用户提供。",
+    "parcel": "整笔固定包裹费计入一个测算单件；未实现多件分摊。",
+    "unmodeled": "当前模型未纳入：企业固定经营费用、所得税、融资与汇兑成本、销售税自动拆分、VAT 回收期和部分抵扣、包裹分摊及销量变化。"
+  },
+  "input_snapshot": {
+    "baseline_as_of": "2026-11-16",
+    "scenario_as_of": "2026-11-16",
+    "include_announced": false,
+    "product": {
+      "market": "US",
+      "eu_member_state": null,
+      "import_vat_recoverable": null,
+      "sku": "DEMO-US",
+      "description": "Synthetic USB charging cable",
+      "hs_code_candidate": "854442",
+      "origin": "CN",
+      "currency": "USD",
+      "sale_price": "100.00",
+      "taxable_value": {
+        "amount": "50.00",
+        "currency": "USD"
+      },
+      "purchase_cost": "20.00",
+      "packaging": "2.00",
+      "first_mile": "3.00",
+      "last_mile": "4.00",
+      "platform_fee_rate": "0.1",
+      "ad_fee_rate": "0.05",
+      "return_loss_rate": "0.02",
+      "fulfillment_mode": "direct",
+      "target_contribution_margin": "0.2"
+    },
+    "baseline_monthly_volume": null,
+    "modes": [
+      "FULL",
+      "PARTIAL",
+      "ABSORB"
+    ],
+    "constraints": {
+      "max_price_increase": "0.1",
+      "min_contribution_margin": null,
+      "estimates": {}
+    },
+    "adjustments": {
+      "duty_rate": "0.2",
+      "first_mile": null,
+      "last_mile": null
+    }
+  },
+  "frozen_policies": [
+    {
+      "policy_id": "demo-us-effective",
+      "market": "US",
+      "status": "EFFECTIVE",
+      "effective_from": "2026-11-01",
+      "effective_to": "2026-11-30",
+      "version": "2026.11",
+      "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+      "rules": [
+        {
+          "fee_type": "FIXED_PARCEL_FEE",
+          "origin": "CN",
+          "hs_prefix": "854442",
+          "rate": null,
+          "fixed_amount": {
+            "amount": "3.50",
+            "currency": "USD"
+          },
+          "min_value": null,
+          "max_value": "150.00",
+          "value_currency": "USD",
+          "eu_member_state": null,
+          "vat_base": null
+        },
+        {
+          "fee_type": "AD_VALOREM_DUTY",
+          "origin": "CN",
+          "hs_prefix": "854442",
+          "rate": "0.10",
+          "fixed_amount": null,
+          "min_value": "10.00",
+          "max_value": "150.00",
+          "value_currency": "USD",
+          "eu_member_state": null,
+          "vat_base": null
+        }
+      ],
+      "source_authority": "Synthetic fixture",
+      "freeze_date": "2026-11-16"
+    }
+  ],
+  "scenario_summary": {
+    "additional_tax_per_unit": {
+      "amount": "5.00",
+      "currency": "USD"
+    },
+    "simple_full_pass_through_price": {
+      "amount": "105.00",
+      "currency": "USD"
+    }
+  },
+  "formulas": {
+    "tax_items": "Use the cent-normalized fixed parcel fee or multiply the cent-normalized taxable value by the full ad valorem rate, then apply HALF_UP to cents. For import VAT, sum customs value and the already rounded duties or fixed fees selected by the VAT-base rule. A selected fee that did not apply contributes zero. Normalize the base to cents and apply HALF_UP to cents again after multiplying by the VAT rate. Recoverable VAT has a 0.00 contribution cost. Other contribution costs equal their rounded charge.",
+    "percentage_costs": "Multiply sale price by each platform, advertising and return-loss rate and apply HALF_UP to cents separately for each fee before summing.",
+    "total_variable_cost": "Sum cent-normalized purchase, packaging, first-mile and last-mile costs, rounded percentage costs and per-item tax contribution costs. Apply HALF_UP to cents.",
+    "contribution_profit": "Apply HALF_UP to cents after subtracting total variable cost from revenue.",
+    "contribution_margin": "Divide contribution profit by revenue using the Decimal context without display quantization (45.50 / 100.00 yields 0.455). Display percentages to two decimal places only. Constraints compare exact amounts and rational input rates, never displayed ratios.",
+    "target_price": "Search positive cent prices, using ceiling-to-cent bounds. Choose the lowest candidate whose contribution amount is at least candidate price × target margin. Reapply HALF_UP to cents separately for each percentage cost at that candidate. Keep unit taxes fixed and compare against the target before rounding the displayed margin.",
+    "break_even_price": "Apply the target-price formula with target margin set to zero.",
+    "price_search": "Exact rational bounds and cent-fee HALF_UP predicates; search at most 10000 candidates. For zero slope, check one rounding period. Distinguish proven unattainable_margin, price_search_budget_exceeded and price_out_of_range. Supported prices: 0.01 through 9,999,999,999.99.",
+    "preserve_contribution": "Minimum positive cent price whose scenario contribution is at least baseline contribution, with scenario costs, rates and tax amounts held fixed. This is not a market recommendation. Cent rounding can leave a small surplus.",
+    "contribution_change": "Scenario contribution minus baseline contribution. Divide by baseline contribution only when baseline is positive; otherwise return null with NONPOSITIVE_BASELINE_CONTRIBUTION.",
+    "additional_tax_per_unit": "Subtract the sum of rounded baseline tax contribution costs from the sum of rounded scenario tax contribution costs. Apply HALF_UP to cents.",
+    "pass_through_price": "Add max(additional tax per unit, 0) × pass-through fraction (FULL 1, PARTIAL 0.5, ABSORB 0) to the baseline price, then apply HALF_UP to cents before computing percentage costs.",
+    "simple_full_pass_through_price": "Apply the pass-through formula with fraction 1.",
+    "scenario_logistics_costs": "Apply HALF_UP to cents to each supplied logistics adjustment.",
+    "monthly_contribution_at_reference_volume": "Multiply unit contribution profit by the supplied reference volume, then apply HALF_UP to cents.",
+    "max_sales_volume_decline": "For a positive baseline, divide (scenario unit contribution - baseline unit contribution) by scenario unit contribution if scenario contribution is at least baseline. For a nonpositive baseline, use 1 if scenario contribution is at least baseline. Otherwise no maximum decline starting at zero is returned. The Decimal ratio has no cent quantization.",
+    "unrecovered_unit_contribution": "Apply HALF_UP to cents to max(baseline unit contribution - scenario unit contribution, 0).",
+    "action_price_increase": "Divide (rounded scenario price - baseline price) by baseline price without cent quantization.",
+    "action_constraints": "Compare the price change with baseline price × max price increase and scenario contribution amount with scenario price × minimum margin before rounding displayed ratios."
+  },
+  "rounding": {
+    "cent_quantum": "0.01",
+    "cent_mode": "ROUND_HALF_UP",
+    "cent_applies_to": [
+      "currency amounts"
+    ],
+    "ratio_quantization": null,
+    "percentage_display_decimal_places": 2,
+    "constraint_comparison": "exact rational amounts and rates, before display rounding",
+    "price_search_bound_mode": "ROUND_CEILING",
+    "decimal_precision": 28,
+    "decimal_rounding": "ROUND_HALF_EVEN"
+  },
+  "outcomes": [
+    {
+      "kind": "baseline",
+      "mode": null,
+      "status": "COMPUTED",
+      "tax": {
+        "status": "COMPUTED",
+        "tax_items": [
+          {
+            "fee_type": "FIXED_PARCEL_FEE",
+            "amount": {
+              "amount": "3.50",
+              "currency": "USD"
+            },
+            "contribution_cost": {
+              "amount": "3.50",
+              "currency": "USD"
+            },
+            "taxable_value": null,
+            "rate": null,
+            "formula": "fixed_amount",
+            "policy_id": "demo-us-effective",
+            "policy_status": "EFFECTIVE",
+            "policy_version": "2026.11",
+            "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+            "effective_from": "2026-11-01",
+            "effective_to": "2026-11-30",
+            "rate_is_hypothetical": false
+          },
+          {
+            "fee_type": "AD_VALOREM_DUTY",
+            "amount": {
+              "amount": "5.00",
+              "currency": "USD"
+            },
+            "contribution_cost": {
+              "amount": "5.00",
+              "currency": "USD"
+            },
+            "taxable_value": {
+              "amount": "50.00",
+              "currency": "USD"
+            },
+            "rate": "0.10",
+            "formula": "taxable_value * rate",
+            "policy_id": "demo-us-effective",
+            "policy_status": "EFFECTIVE",
+            "policy_version": "2026.11",
+            "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+            "effective_from": "2026-11-01",
+            "effective_to": "2026-11-30",
+            "rate_is_hypothetical": false
+          }
+        ],
+        "reason": null,
+        "conflicting_rules": [],
+        "matched_rules": [
+          {
+            "policy": {
+              "policy_id": "demo-us-effective",
+              "market": "US",
+              "status": "EFFECTIVE",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "rules": [
+                {
+                  "fee_type": "FIXED_PARCEL_FEE",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": null,
+                  "fixed_amount": {
+                    "amount": "3.50",
+                    "currency": "USD"
+                  },
+                  "min_value": null,
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                },
+                {
+                  "fee_type": "AD_VALOREM_DUTY",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": "0.10",
+                  "fixed_amount": null,
+                  "min_value": "10.00",
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                }
+              ]
+            },
+            "rule": {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "origin": "CN",
+              "hs_prefix": "854442",
+              "rate": null,
+              "fixed_amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "min_value": null,
+              "max_value": "150.00",
+              "value_currency": "USD",
+              "eu_member_state": null,
+              "vat_base": null
+            }
+          },
+          {
+            "policy": {
+              "policy_id": "demo-us-effective",
+              "market": "US",
+              "status": "EFFECTIVE",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "rules": [
+                {
+                  "fee_type": "FIXED_PARCEL_FEE",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": null,
+                  "fixed_amount": {
+                    "amount": "3.50",
+                    "currency": "USD"
+                  },
+                  "min_value": null,
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                },
+                {
+                  "fee_type": "AD_VALOREM_DUTY",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": "0.10",
+                  "fixed_amount": null,
+                  "min_value": "10.00",
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                }
+              ]
+            },
+            "rule": {
+              "fee_type": "AD_VALOREM_DUTY",
+              "origin": "CN",
+              "hs_prefix": "854442",
+              "rate": "0.10",
+              "fixed_amount": null,
+              "min_value": "10.00",
+              "max_value": "150.00",
+              "value_currency": "USD",
+              "eu_member_state": null,
+              "vat_base": null
+            }
+          }
+        ],
+        "blocking_rules": []
+      },
+      "profit": {
+        "status": "COMPUTED",
+        "tax_items": [
+          {
+            "fee_type": "FIXED_PARCEL_FEE",
+            "amount": {
+              "amount": "3.50",
+              "currency": "USD"
+            },
+            "taxable_value": null
+          },
+          {
+            "fee_type": "AD_VALOREM_DUTY",
+            "amount": {
+              "amount": "5.00",
+              "currency": "USD"
+            },
+            "taxable_value": {
+              "amount": "50.00",
+              "currency": "USD"
+            }
+          }
+        ],
+        "revenue": {
+          "amount": "100.00",
+          "currency": "USD"
+        },
+        "controllable_costs": {
+          "purchase_cost": {
+            "amount": "20.00",
+            "currency": "USD"
+          },
+          "packaging": {
+            "amount": "2.00",
+            "currency": "USD"
+          },
+          "first_mile": {
+            "amount": "3.00",
+            "currency": "USD"
+          },
+          "last_mile": {
+            "amount": "4.00",
+            "currency": "USD"
+          },
+          "platform_fee": {
+            "amount": "10.00",
+            "currency": "USD"
+          },
+          "advertising_fee": {
+            "amount": "5.00",
+            "currency": "USD"
+          },
+          "return_loss": {
+            "amount": "2.00",
+            "currency": "USD"
+          }
+        },
+        "total_variable_cost": {
+          "amount": "54.50",
+          "currency": "USD"
+        },
+        "contribution_profit": {
+          "amount": "45.50",
+          "currency": "USD"
+        },
+        "contribution_margin": "0.455",
+        "break_even_price": {
+          "amount": "45.18",
+          "currency": "USD"
+        },
+        "target_price": {
+          "amount": "59.53",
+          "currency": "USD"
+        },
+        "assumptions": [
+          "售价按扣除代收销售税后的单件销售收入填报；系统不自动拆税。",
+          "所有金额使用商品币种；没有自动汇率换算。采购、包装、物流与税费应分别填报，避免重复计入。",
+          "退货损失率是按销售收入估算的预期损失比例，不是退货发生率。",
+          "固定包裹费按一个测算单件承担一次费用计入；可抵扣进口 VAT 不计入贡献成本，但不代表无需支付。",
+          "当前模型未纳入：企业固定经营费用、所得税、融资与汇兑成本、VAT 回收期和部分抵扣、包裹分摊及销量变化。",
+          "Platform, advertising and return-loss rates apply to the unit sale price.",
+          "Price projections hold supplied tax amounts constant and round percentage fees to cents."
+        ],
+        "reason": null,
+        "break_even_price_reason": null,
+        "target_price_reason": null
+      },
+      "reason": null,
+      "monthly_contribution_at_reference_volume": null,
+      "max_sales_volume_decline": null,
+      "unrecovered_unit_contribution": null,
+      "sales_volume_decline_reason": null,
+      "changes": null
+    },
+    {
+      "kind": "pass_through",
+      "mode": "FULL",
+      "status": "COMPUTED",
+      "tax": {
+        "status": "COMPUTED",
+        "tax_items": [
+          {
+            "fee_type": "FIXED_PARCEL_FEE",
+            "amount": {
+              "amount": "3.50",
+              "currency": "USD"
+            },
+            "contribution_cost": {
+              "amount": "3.50",
+              "currency": "USD"
+            },
+            "taxable_value": null,
+            "rate": null,
+            "formula": "fixed_amount",
+            "policy_id": "demo-us-effective",
+            "policy_status": "EFFECTIVE",
+            "policy_version": "2026.11",
+            "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+            "effective_from": "2026-11-01",
+            "effective_to": "2026-11-30",
+            "rate_is_hypothetical": false
+          },
+          {
+            "fee_type": "AD_VALOREM_DUTY",
+            "amount": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "contribution_cost": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "taxable_value": {
+              "amount": "50.00",
+              "currency": "USD"
+            },
+            "rate": "0.2",
+            "formula": "taxable_value * hypothetical_duty_rate",
+            "policy_id": "demo-us-effective",
+            "policy_status": "EFFECTIVE",
+            "policy_version": "2026.11",
+            "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+            "effective_from": "2026-11-01",
+            "effective_to": "2026-11-30",
+            "rate_is_hypothetical": true
+          }
+        ],
+        "reason": null,
+        "conflicting_rules": [],
+        "matched_rules": [
+          {
+            "policy": {
+              "policy_id": "demo-us-effective",
+              "market": "US",
+              "status": "EFFECTIVE",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "rules": [
+                {
+                  "fee_type": "FIXED_PARCEL_FEE",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": null,
+                  "fixed_amount": {
+                    "amount": "3.50",
+                    "currency": "USD"
+                  },
+                  "min_value": null,
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                },
+                {
+                  "fee_type": "AD_VALOREM_DUTY",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": "0.10",
+                  "fixed_amount": null,
+                  "min_value": "10.00",
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                }
+              ]
+            },
+            "rule": {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "origin": "CN",
+              "hs_prefix": "854442",
+              "rate": null,
+              "fixed_amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "min_value": null,
+              "max_value": "150.00",
+              "value_currency": "USD",
+              "eu_member_state": null,
+              "vat_base": null
+            }
+          },
+          {
+            "policy": {
+              "policy_id": "demo-us-effective",
+              "market": "US",
+              "status": "EFFECTIVE",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "rules": [
+                {
+                  "fee_type": "FIXED_PARCEL_FEE",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": null,
+                  "fixed_amount": {
+                    "amount": "3.50",
+                    "currency": "USD"
+                  },
+                  "min_value": null,
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                },
+                {
+                  "fee_type": "AD_VALOREM_DUTY",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": "0.10",
+                  "fixed_amount": null,
+                  "min_value": "10.00",
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                }
+              ]
+            },
+            "rule": {
+              "fee_type": "AD_VALOREM_DUTY",
+              "origin": "CN",
+              "hs_prefix": "854442",
+              "rate": "0.10",
+              "fixed_amount": null,
+              "min_value": "10.00",
+              "max_value": "150.00",
+              "value_currency": "USD",
+              "eu_member_state": null,
+              "vat_base": null
+            }
+          }
+        ],
+        "blocking_rules": []
+      },
+      "profit": {
+        "status": "COMPUTED",
+        "tax_items": [
+          {
+            "fee_type": "FIXED_PARCEL_FEE",
+            "amount": {
+              "amount": "3.50",
+              "currency": "USD"
+            },
+            "taxable_value": null
+          },
+          {
+            "fee_type": "AD_VALOREM_DUTY",
+            "amount": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "taxable_value": {
+              "amount": "50.00",
+              "currency": "USD"
+            }
+          }
+        ],
+        "revenue": {
+          "amount": "105.00",
+          "currency": "USD"
+        },
+        "controllable_costs": {
+          "purchase_cost": {
+            "amount": "20.00",
+            "currency": "USD"
+          },
+          "packaging": {
+            "amount": "2.00",
+            "currency": "USD"
+          },
+          "first_mile": {
+            "amount": "3.00",
+            "currency": "USD"
+          },
+          "last_mile": {
+            "amount": "4.00",
+            "currency": "USD"
+          },
+          "platform_fee": {
+            "amount": "10.50",
+            "currency": "USD"
+          },
+          "advertising_fee": {
+            "amount": "5.25",
+            "currency": "USD"
+          },
+          "return_loss": {
+            "amount": "2.10",
+            "currency": "USD"
+          }
+        },
+        "total_variable_cost": {
+          "amount": "60.35",
+          "currency": "USD"
+        },
+        "contribution_profit": {
+          "amount": "44.65",
+          "currency": "USD"
+        },
+        "contribution_margin": "0.4252380952380952380952380952",
+        "break_even_price": {
+          "amount": "51.20",
+          "currency": "USD"
+        },
+        "target_price": {
+          "amount": "67.47",
+          "currency": "USD"
+        },
+        "assumptions": [
+          "售价按扣除代收销售税后的单件销售收入填报；系统不自动拆税。",
+          "所有金额使用商品币种；没有自动汇率换算。采购、包装、物流与税费应分别填报，避免重复计入。",
+          "退货损失率是按销售收入估算的预期损失比例，不是退货发生率。",
+          "固定包裹费按一个测算单件承担一次费用计入；可抵扣进口 VAT 不计入贡献成本，但不代表无需支付。",
+          "当前模型未纳入：企业固定经营费用、所得税、融资与汇兑成本、VAT 回收期和部分抵扣、包裹分摊及销量变化。",
+          "Platform, advertising and return-loss rates apply to the unit sale price.",
+          "Price projections hold supplied tax amounts constant and round percentage fees to cents."
+        ],
+        "reason": null,
+        "break_even_price_reason": null,
+        "target_price_reason": null
+      },
+      "reason": null,
+      "monthly_contribution_at_reference_volume": null,
+      "max_sales_volume_decline": null,
+      "unrecovered_unit_contribution": {
+        "amount": "0.85",
+        "currency": "USD"
+      },
+      "sales_volume_decline_reason": null,
+      "changes": {
+        "original_price": {
+          "amount": "100.00",
+          "currency": "USD"
+        },
+        "additional_tax": {
+          "amount": "5.00",
+          "currency": "USD"
+        },
+        "price_adjustment": {
+          "amount": "5.00",
+          "currency": "USD"
+        },
+        "adjusted_price": {
+          "amount": "105.00",
+          "currency": "USD"
+        },
+        "original_contribution": {
+          "amount": "45.50",
+          "currency": "USD"
+        },
+        "adjusted_contribution": {
+          "amount": "44.65",
+          "currency": "USD"
+        },
+        "contribution_change": {
+          "amount": "-0.85",
+          "currency": "USD"
+        },
+        "contribution_change_rate": "-0.01868131868131868131868131868",
+        "contribution_change_reason": null
+      }
+    },
+    {
+      "kind": "pass_through",
+      "mode": "PARTIAL",
+      "status": "COMPUTED",
+      "tax": {
+        "status": "COMPUTED",
+        "tax_items": [
+          {
+            "fee_type": "FIXED_PARCEL_FEE",
+            "amount": {
+              "amount": "3.50",
+              "currency": "USD"
+            },
+            "contribution_cost": {
+              "amount": "3.50",
+              "currency": "USD"
+            },
+            "taxable_value": null,
+            "rate": null,
+            "formula": "fixed_amount",
+            "policy_id": "demo-us-effective",
+            "policy_status": "EFFECTIVE",
+            "policy_version": "2026.11",
+            "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+            "effective_from": "2026-11-01",
+            "effective_to": "2026-11-30",
+            "rate_is_hypothetical": false
+          },
+          {
+            "fee_type": "AD_VALOREM_DUTY",
+            "amount": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "contribution_cost": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "taxable_value": {
+              "amount": "50.00",
+              "currency": "USD"
+            },
+            "rate": "0.2",
+            "formula": "taxable_value * hypothetical_duty_rate",
+            "policy_id": "demo-us-effective",
+            "policy_status": "EFFECTIVE",
+            "policy_version": "2026.11",
+            "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+            "effective_from": "2026-11-01",
+            "effective_to": "2026-11-30",
+            "rate_is_hypothetical": true
+          }
+        ],
+        "reason": null,
+        "conflicting_rules": [],
+        "matched_rules": [
+          {
+            "policy": {
+              "policy_id": "demo-us-effective",
+              "market": "US",
+              "status": "EFFECTIVE",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "rules": [
+                {
+                  "fee_type": "FIXED_PARCEL_FEE",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": null,
+                  "fixed_amount": {
+                    "amount": "3.50",
+                    "currency": "USD"
+                  },
+                  "min_value": null,
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                },
+                {
+                  "fee_type": "AD_VALOREM_DUTY",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": "0.10",
+                  "fixed_amount": null,
+                  "min_value": "10.00",
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                }
+              ]
+            },
+            "rule": {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "origin": "CN",
+              "hs_prefix": "854442",
+              "rate": null,
+              "fixed_amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "min_value": null,
+              "max_value": "150.00",
+              "value_currency": "USD",
+              "eu_member_state": null,
+              "vat_base": null
+            }
+          },
+          {
+            "policy": {
+              "policy_id": "demo-us-effective",
+              "market": "US",
+              "status": "EFFECTIVE",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "rules": [
+                {
+                  "fee_type": "FIXED_PARCEL_FEE",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": null,
+                  "fixed_amount": {
+                    "amount": "3.50",
+                    "currency": "USD"
+                  },
+                  "min_value": null,
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                },
+                {
+                  "fee_type": "AD_VALOREM_DUTY",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": "0.10",
+                  "fixed_amount": null,
+                  "min_value": "10.00",
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                }
+              ]
+            },
+            "rule": {
+              "fee_type": "AD_VALOREM_DUTY",
+              "origin": "CN",
+              "hs_prefix": "854442",
+              "rate": "0.10",
+              "fixed_amount": null,
+              "min_value": "10.00",
+              "max_value": "150.00",
+              "value_currency": "USD",
+              "eu_member_state": null,
+              "vat_base": null
+            }
+          }
+        ],
+        "blocking_rules": []
+      },
+      "profit": {
+        "status": "COMPUTED",
+        "tax_items": [
+          {
+            "fee_type": "FIXED_PARCEL_FEE",
+            "amount": {
+              "amount": "3.50",
+              "currency": "USD"
+            },
+            "taxable_value": null
+          },
+          {
+            "fee_type": "AD_VALOREM_DUTY",
+            "amount": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "taxable_value": {
+              "amount": "50.00",
+              "currency": "USD"
+            }
+          }
+        ],
+        "revenue": {
+          "amount": "102.50",
+          "currency": "USD"
+        },
+        "controllable_costs": {
+          "purchase_cost": {
+            "amount": "20.00",
+            "currency": "USD"
+          },
+          "packaging": {
+            "amount": "2.00",
+            "currency": "USD"
+          },
+          "first_mile": {
+            "amount": "3.00",
+            "currency": "USD"
+          },
+          "last_mile": {
+            "amount": "4.00",
+            "currency": "USD"
+          },
+          "platform_fee": {
+            "amount": "10.25",
+            "currency": "USD"
+          },
+          "advertising_fee": {
+            "amount": "5.13",
+            "currency": "USD"
+          },
+          "return_loss": {
+            "amount": "2.05",
+            "currency": "USD"
+          }
+        },
+        "total_variable_cost": {
+          "amount": "59.93",
+          "currency": "USD"
+        },
+        "contribution_profit": {
+          "amount": "42.57",
+          "currency": "USD"
+        },
+        "contribution_margin": "0.4153170731707317073170731707",
+        "break_even_price": {
+          "amount": "51.20",
+          "currency": "USD"
+        },
+        "target_price": {
+          "amount": "67.47",
+          "currency": "USD"
+        },
+        "assumptions": [
+          "售价按扣除代收销售税后的单件销售收入填报；系统不自动拆税。",
+          "所有金额使用商品币种；没有自动汇率换算。采购、包装、物流与税费应分别填报，避免重复计入。",
+          "退货损失率是按销售收入估算的预期损失比例，不是退货发生率。",
+          "固定包裹费按一个测算单件承担一次费用计入；可抵扣进口 VAT 不计入贡献成本，但不代表无需支付。",
+          "当前模型未纳入：企业固定经营费用、所得税、融资与汇兑成本、VAT 回收期和部分抵扣、包裹分摊及销量变化。",
+          "Platform, advertising and return-loss rates apply to the unit sale price.",
+          "Price projections hold supplied tax amounts constant and round percentage fees to cents."
+        ],
+        "reason": null,
+        "break_even_price_reason": null,
+        "target_price_reason": null
+      },
+      "reason": null,
+      "monthly_contribution_at_reference_volume": null,
+      "max_sales_volume_decline": null,
+      "unrecovered_unit_contribution": {
+        "amount": "2.93",
+        "currency": "USD"
+      },
+      "sales_volume_decline_reason": null,
+      "changes": {
+        "original_price": {
+          "amount": "100.00",
+          "currency": "USD"
+        },
+        "additional_tax": {
+          "amount": "5.00",
+          "currency": "USD"
+        },
+        "price_adjustment": {
+          "amount": "2.50",
+          "currency": "USD"
+        },
+        "adjusted_price": {
+          "amount": "102.50",
+          "currency": "USD"
+        },
+        "original_contribution": {
+          "amount": "45.50",
+          "currency": "USD"
+        },
+        "adjusted_contribution": {
+          "amount": "42.57",
+          "currency": "USD"
+        },
+        "contribution_change": {
+          "amount": "-2.93",
+          "currency": "USD"
+        },
+        "contribution_change_rate": "-0.06439560439560439560439560440",
+        "contribution_change_reason": null
+      }
+    },
+    {
+      "kind": "pass_through",
+      "mode": "ABSORB",
+      "status": "COMPUTED",
+      "tax": {
+        "status": "COMPUTED",
+        "tax_items": [
+          {
+            "fee_type": "FIXED_PARCEL_FEE",
+            "amount": {
+              "amount": "3.50",
+              "currency": "USD"
+            },
+            "contribution_cost": {
+              "amount": "3.50",
+              "currency": "USD"
+            },
+            "taxable_value": null,
+            "rate": null,
+            "formula": "fixed_amount",
+            "policy_id": "demo-us-effective",
+            "policy_status": "EFFECTIVE",
+            "policy_version": "2026.11",
+            "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+            "effective_from": "2026-11-01",
+            "effective_to": "2026-11-30",
+            "rate_is_hypothetical": false
+          },
+          {
+            "fee_type": "AD_VALOREM_DUTY",
+            "amount": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "contribution_cost": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "taxable_value": {
+              "amount": "50.00",
+              "currency": "USD"
+            },
+            "rate": "0.2",
+            "formula": "taxable_value * hypothetical_duty_rate",
+            "policy_id": "demo-us-effective",
+            "policy_status": "EFFECTIVE",
+            "policy_version": "2026.11",
+            "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+            "effective_from": "2026-11-01",
+            "effective_to": "2026-11-30",
+            "rate_is_hypothetical": true
+          }
+        ],
+        "reason": null,
+        "conflicting_rules": [],
+        "matched_rules": [
+          {
+            "policy": {
+              "policy_id": "demo-us-effective",
+              "market": "US",
+              "status": "EFFECTIVE",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "rules": [
+                {
+                  "fee_type": "FIXED_PARCEL_FEE",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": null,
+                  "fixed_amount": {
+                    "amount": "3.50",
+                    "currency": "USD"
+                  },
+                  "min_value": null,
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                },
+                {
+                  "fee_type": "AD_VALOREM_DUTY",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": "0.10",
+                  "fixed_amount": null,
+                  "min_value": "10.00",
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                }
+              ]
+            },
+            "rule": {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "origin": "CN",
+              "hs_prefix": "854442",
+              "rate": null,
+              "fixed_amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "min_value": null,
+              "max_value": "150.00",
+              "value_currency": "USD",
+              "eu_member_state": null,
+              "vat_base": null
+            }
+          },
+          {
+            "policy": {
+              "policy_id": "demo-us-effective",
+              "market": "US",
+              "status": "EFFECTIVE",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "rules": [
+                {
+                  "fee_type": "FIXED_PARCEL_FEE",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": null,
+                  "fixed_amount": {
+                    "amount": "3.50",
+                    "currency": "USD"
+                  },
+                  "min_value": null,
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                },
+                {
+                  "fee_type": "AD_VALOREM_DUTY",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": "0.10",
+                  "fixed_amount": null,
+                  "min_value": "10.00",
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                }
+              ]
+            },
+            "rule": {
+              "fee_type": "AD_VALOREM_DUTY",
+              "origin": "CN",
+              "hs_prefix": "854442",
+              "rate": "0.10",
+              "fixed_amount": null,
+              "min_value": "10.00",
+              "max_value": "150.00",
+              "value_currency": "USD",
+              "eu_member_state": null,
+              "vat_base": null
+            }
+          }
+        ],
+        "blocking_rules": []
+      },
+      "profit": {
+        "status": "COMPUTED",
+        "tax_items": [
+          {
+            "fee_type": "FIXED_PARCEL_FEE",
+            "amount": {
+              "amount": "3.50",
+              "currency": "USD"
+            },
+            "taxable_value": null
+          },
+          {
+            "fee_type": "AD_VALOREM_DUTY",
+            "amount": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "taxable_value": {
+              "amount": "50.00",
+              "currency": "USD"
+            }
+          }
+        ],
+        "revenue": {
+          "amount": "100.00",
+          "currency": "USD"
+        },
+        "controllable_costs": {
+          "purchase_cost": {
+            "amount": "20.00",
+            "currency": "USD"
+          },
+          "packaging": {
+            "amount": "2.00",
+            "currency": "USD"
+          },
+          "first_mile": {
+            "amount": "3.00",
+            "currency": "USD"
+          },
+          "last_mile": {
+            "amount": "4.00",
+            "currency": "USD"
+          },
+          "platform_fee": {
+            "amount": "10.00",
+            "currency": "USD"
+          },
+          "advertising_fee": {
+            "amount": "5.00",
+            "currency": "USD"
+          },
+          "return_loss": {
+            "amount": "2.00",
+            "currency": "USD"
+          }
+        },
+        "total_variable_cost": {
+          "amount": "59.50",
+          "currency": "USD"
+        },
+        "contribution_profit": {
+          "amount": "40.50",
+          "currency": "USD"
+        },
+        "contribution_margin": "0.405",
+        "break_even_price": {
+          "amount": "51.20",
+          "currency": "USD"
+        },
+        "target_price": {
+          "amount": "67.47",
+          "currency": "USD"
+        },
+        "assumptions": [
+          "售价按扣除代收销售税后的单件销售收入填报；系统不自动拆税。",
+          "所有金额使用商品币种；没有自动汇率换算。采购、包装、物流与税费应分别填报，避免重复计入。",
+          "退货损失率是按销售收入估算的预期损失比例，不是退货发生率。",
+          "固定包裹费按一个测算单件承担一次费用计入；可抵扣进口 VAT 不计入贡献成本，但不代表无需支付。",
+          "当前模型未纳入：企业固定经营费用、所得税、融资与汇兑成本、VAT 回收期和部分抵扣、包裹分摊及销量变化。",
+          "Platform, advertising and return-loss rates apply to the unit sale price.",
+          "Price projections hold supplied tax amounts constant and round percentage fees to cents."
+        ],
+        "reason": null,
+        "break_even_price_reason": null,
+        "target_price_reason": null
+      },
+      "reason": null,
+      "monthly_contribution_at_reference_volume": null,
+      "max_sales_volume_decline": null,
+      "unrecovered_unit_contribution": {
+        "amount": "5.00",
+        "currency": "USD"
+      },
+      "sales_volume_decline_reason": null,
+      "changes": {
+        "original_price": {
+          "amount": "100.00",
+          "currency": "USD"
+        },
+        "additional_tax": {
+          "amount": "5.00",
+          "currency": "USD"
+        },
+        "price_adjustment": {
+          "amount": "0.00",
+          "currency": "USD"
+        },
+        "adjusted_price": {
+          "amount": "100.00",
+          "currency": "USD"
+        },
+        "original_contribution": {
+          "amount": "45.50",
+          "currency": "USD"
+        },
+        "adjusted_contribution": {
+          "amount": "40.50",
+          "currency": "USD"
+        },
+        "contribution_change": {
+          "amount": "-5.00",
+          "currency": "USD"
+        },
+        "contribution_change_rate": "-0.1098901098901098901098901099",
+        "contribution_change_reason": null
+      }
+    },
+    {
+      "kind": "target_margin",
+      "mode": null,
+      "status": "COMPUTED",
+      "tax": {
+        "status": "COMPUTED",
+        "tax_items": [
+          {
+            "fee_type": "FIXED_PARCEL_FEE",
+            "amount": {
+              "amount": "3.50",
+              "currency": "USD"
+            },
+            "contribution_cost": {
+              "amount": "3.50",
+              "currency": "USD"
+            },
+            "taxable_value": null,
+            "rate": null,
+            "formula": "fixed_amount",
+            "policy_id": "demo-us-effective",
+            "policy_status": "EFFECTIVE",
+            "policy_version": "2026.11",
+            "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+            "effective_from": "2026-11-01",
+            "effective_to": "2026-11-30",
+            "rate_is_hypothetical": false
+          },
+          {
+            "fee_type": "AD_VALOREM_DUTY",
+            "amount": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "contribution_cost": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "taxable_value": {
+              "amount": "50.00",
+              "currency": "USD"
+            },
+            "rate": "0.2",
+            "formula": "taxable_value * hypothetical_duty_rate",
+            "policy_id": "demo-us-effective",
+            "policy_status": "EFFECTIVE",
+            "policy_version": "2026.11",
+            "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+            "effective_from": "2026-11-01",
+            "effective_to": "2026-11-30",
+            "rate_is_hypothetical": true
+          }
+        ],
+        "reason": null,
+        "conflicting_rules": [],
+        "matched_rules": [
+          {
+            "policy": {
+              "policy_id": "demo-us-effective",
+              "market": "US",
+              "status": "EFFECTIVE",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "rules": [
+                {
+                  "fee_type": "FIXED_PARCEL_FEE",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": null,
+                  "fixed_amount": {
+                    "amount": "3.50",
+                    "currency": "USD"
+                  },
+                  "min_value": null,
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                },
+                {
+                  "fee_type": "AD_VALOREM_DUTY",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": "0.10",
+                  "fixed_amount": null,
+                  "min_value": "10.00",
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                }
+              ]
+            },
+            "rule": {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "origin": "CN",
+              "hs_prefix": "854442",
+              "rate": null,
+              "fixed_amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "min_value": null,
+              "max_value": "150.00",
+              "value_currency": "USD",
+              "eu_member_state": null,
+              "vat_base": null
+            }
+          },
+          {
+            "policy": {
+              "policy_id": "demo-us-effective",
+              "market": "US",
+              "status": "EFFECTIVE",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "rules": [
+                {
+                  "fee_type": "FIXED_PARCEL_FEE",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": null,
+                  "fixed_amount": {
+                    "amount": "3.50",
+                    "currency": "USD"
+                  },
+                  "min_value": null,
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                },
+                {
+                  "fee_type": "AD_VALOREM_DUTY",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": "0.10",
+                  "fixed_amount": null,
+                  "min_value": "10.00",
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                }
+              ]
+            },
+            "rule": {
+              "fee_type": "AD_VALOREM_DUTY",
+              "origin": "CN",
+              "hs_prefix": "854442",
+              "rate": "0.10",
+              "fixed_amount": null,
+              "min_value": "10.00",
+              "max_value": "150.00",
+              "value_currency": "USD",
+              "eu_member_state": null,
+              "vat_base": null
+            }
+          }
+        ],
+        "blocking_rules": []
+      },
+      "profit": {
+        "status": "COMPUTED",
+        "tax_items": [
+          {
+            "fee_type": "FIXED_PARCEL_FEE",
+            "amount": {
+              "amount": "3.50",
+              "currency": "USD"
+            },
+            "taxable_value": null
+          },
+          {
+            "fee_type": "AD_VALOREM_DUTY",
+            "amount": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "taxable_value": {
+              "amount": "50.00",
+              "currency": "USD"
+            }
+          }
+        ],
+        "revenue": {
+          "amount": "67.47",
+          "currency": "USD"
+        },
+        "controllable_costs": {
+          "purchase_cost": {
+            "amount": "20.00",
+            "currency": "USD"
+          },
+          "packaging": {
+            "amount": "2.00",
+            "currency": "USD"
+          },
+          "first_mile": {
+            "amount": "3.00",
+            "currency": "USD"
+          },
+          "last_mile": {
+            "amount": "4.00",
+            "currency": "USD"
+          },
+          "platform_fee": {
+            "amount": "6.75",
+            "currency": "USD"
+          },
+          "advertising_fee": {
+            "amount": "3.37",
+            "currency": "USD"
+          },
+          "return_loss": {
+            "amount": "1.35",
+            "currency": "USD"
+          }
+        },
+        "total_variable_cost": {
+          "amount": "53.97",
+          "currency": "USD"
+        },
+        "contribution_profit": {
+          "amount": "13.50",
+          "currency": "USD"
+        },
+        "contribution_margin": "0.2000889284126278345931525122",
+        "break_even_price": {
+          "amount": "51.20",
+          "currency": "USD"
+        },
+        "target_price": {
+          "amount": "67.47",
+          "currency": "USD"
+        },
+        "assumptions": [
+          "售价按扣除代收销售税后的单件销售收入填报；系统不自动拆税。",
+          "所有金额使用商品币种；没有自动汇率换算。采购、包装、物流与税费应分别填报，避免重复计入。",
+          "退货损失率是按销售收入估算的预期损失比例，不是退货发生率。",
+          "固定包裹费按一个测算单件承担一次费用计入；可抵扣进口 VAT 不计入贡献成本，但不代表无需支付。",
+          "当前模型未纳入：企业固定经营费用、所得税、融资与汇兑成本、VAT 回收期和部分抵扣、包裹分摊及销量变化。",
+          "Platform, advertising and return-loss rates apply to the unit sale price.",
+          "Price projections hold supplied tax amounts constant and round percentage fees to cents."
+        ],
+        "reason": null,
+        "break_even_price_reason": null,
+        "target_price_reason": null
+      },
+      "reason": null,
+      "monthly_contribution_at_reference_volume": null,
+      "max_sales_volume_decline": null,
+      "unrecovered_unit_contribution": {
+        "amount": "32.00",
+        "currency": "USD"
+      },
+      "sales_volume_decline_reason": null,
+      "changes": {
+        "original_price": {
+          "amount": "100.00",
+          "currency": "USD"
+        },
+        "additional_tax": {
+          "amount": "5.00",
+          "currency": "USD"
+        },
+        "price_adjustment": {
+          "amount": "-32.53",
+          "currency": "USD"
+        },
+        "adjusted_price": {
+          "amount": "67.47",
+          "currency": "USD"
+        },
+        "original_contribution": {
+          "amount": "45.50",
+          "currency": "USD"
+        },
+        "adjusted_contribution": {
+          "amount": "13.50",
+          "currency": "USD"
+        },
+        "contribution_change": {
+          "amount": "-32.00",
+          "currency": "USD"
+        },
+        "contribution_change_rate": "-0.7032967032967032967032967033",
+        "contribution_change_reason": null
+      }
+    },
+    {
+      "kind": "preserve_contribution",
+      "mode": null,
+      "status": "COMPUTED",
+      "tax": {
+        "status": "COMPUTED",
+        "tax_items": [
+          {
+            "fee_type": "FIXED_PARCEL_FEE",
+            "amount": {
+              "amount": "3.50",
+              "currency": "USD"
+            },
+            "contribution_cost": {
+              "amount": "3.50",
+              "currency": "USD"
+            },
+            "taxable_value": null,
+            "rate": null,
+            "formula": "fixed_amount",
+            "policy_id": "demo-us-effective",
+            "policy_status": "EFFECTIVE",
+            "policy_version": "2026.11",
+            "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+            "effective_from": "2026-11-01",
+            "effective_to": "2026-11-30",
+            "rate_is_hypothetical": false
+          },
+          {
+            "fee_type": "AD_VALOREM_DUTY",
+            "amount": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "contribution_cost": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "taxable_value": {
+              "amount": "50.00",
+              "currency": "USD"
+            },
+            "rate": "0.2",
+            "formula": "taxable_value * hypothetical_duty_rate",
+            "policy_id": "demo-us-effective",
+            "policy_status": "EFFECTIVE",
+            "policy_version": "2026.11",
+            "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+            "effective_from": "2026-11-01",
+            "effective_to": "2026-11-30",
+            "rate_is_hypothetical": true
+          }
+        ],
+        "reason": null,
+        "conflicting_rules": [],
+        "matched_rules": [
+          {
+            "policy": {
+              "policy_id": "demo-us-effective",
+              "market": "US",
+              "status": "EFFECTIVE",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "rules": [
+                {
+                  "fee_type": "FIXED_PARCEL_FEE",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": null,
+                  "fixed_amount": {
+                    "amount": "3.50",
+                    "currency": "USD"
+                  },
+                  "min_value": null,
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                },
+                {
+                  "fee_type": "AD_VALOREM_DUTY",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": "0.10",
+                  "fixed_amount": null,
+                  "min_value": "10.00",
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                }
+              ]
+            },
+            "rule": {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "origin": "CN",
+              "hs_prefix": "854442",
+              "rate": null,
+              "fixed_amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "min_value": null,
+              "max_value": "150.00",
+              "value_currency": "USD",
+              "eu_member_state": null,
+              "vat_base": null
+            }
+          },
+          {
+            "policy": {
+              "policy_id": "demo-us-effective",
+              "market": "US",
+              "status": "EFFECTIVE",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "rules": [
+                {
+                  "fee_type": "FIXED_PARCEL_FEE",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": null,
+                  "fixed_amount": {
+                    "amount": "3.50",
+                    "currency": "USD"
+                  },
+                  "min_value": null,
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                },
+                {
+                  "fee_type": "AD_VALOREM_DUTY",
+                  "origin": "CN",
+                  "hs_prefix": "854442",
+                  "rate": "0.10",
+                  "fixed_amount": null,
+                  "min_value": "10.00",
+                  "max_value": "150.00",
+                  "value_currency": "USD",
+                  "eu_member_state": null,
+                  "vat_base": null
+                }
+              ]
+            },
+            "rule": {
+              "fee_type": "AD_VALOREM_DUTY",
+              "origin": "CN",
+              "hs_prefix": "854442",
+              "rate": "0.10",
+              "fixed_amount": null,
+              "min_value": "10.00",
+              "max_value": "150.00",
+              "value_currency": "USD",
+              "eu_member_state": null,
+              "vat_base": null
+            }
+          }
+        ],
+        "blocking_rules": []
+      },
+      "profit": {
+        "status": "COMPUTED",
+        "tax_items": [
+          {
+            "fee_type": "FIXED_PARCEL_FEE",
+            "amount": {
+              "amount": "3.50",
+              "currency": "USD"
+            },
+            "taxable_value": null
+          },
+          {
+            "fee_type": "AD_VALOREM_DUTY",
+            "amount": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "taxable_value": {
+              "amount": "50.00",
+              "currency": "USD"
+            }
+          }
+        ],
+        "revenue": {
+          "amount": "106.02",
+          "currency": "USD"
+        },
+        "controllable_costs": {
+          "purchase_cost": {
+            "amount": "20.00",
+            "currency": "USD"
+          },
+          "packaging": {
+            "amount": "2.00",
+            "currency": "USD"
+          },
+          "first_mile": {
+            "amount": "3.00",
+            "currency": "USD"
+          },
+          "last_mile": {
+            "amount": "4.00",
+            "currency": "USD"
+          },
+          "platform_fee": {
+            "amount": "10.60",
+            "currency": "USD"
+          },
+          "advertising_fee": {
+            "amount": "5.30",
+            "currency": "USD"
+          },
+          "return_loss": {
+            "amount": "2.12",
+            "currency": "USD"
+          }
+        },
+        "total_variable_cost": {
+          "amount": "60.52",
+          "currency": "USD"
+        },
+        "contribution_profit": {
+          "amount": "45.50",
+          "currency": "USD"
+        },
+        "contribution_margin": "0.4291643086210149028485191473",
+        "break_even_price": {
+          "amount": "51.20",
+          "currency": "USD"
+        },
+        "target_price": {
+          "amount": "67.47",
+          "currency": "USD"
+        },
+        "assumptions": [
+          "售价按扣除代收销售税后的单件销售收入填报；系统不自动拆税。",
+          "所有金额使用商品币种；没有自动汇率换算。采购、包装、物流与税费应分别填报，避免重复计入。",
+          "退货损失率是按销售收入估算的预期损失比例，不是退货发生率。",
+          "固定包裹费按一个测算单件承担一次费用计入；可抵扣进口 VAT 不计入贡献成本，但不代表无需支付。",
+          "当前模型未纳入：企业固定经营费用、所得税、融资与汇兑成本、VAT 回收期和部分抵扣、包裹分摊及销量变化。",
+          "Platform, advertising and return-loss rates apply to the unit sale price.",
+          "Price projections hold supplied tax amounts constant and round percentage fees to cents."
+        ],
+        "reason": null,
+        "break_even_price_reason": null,
+        "target_price_reason": null
+      },
+      "reason": null,
+      "monthly_contribution_at_reference_volume": null,
+      "max_sales_volume_decline": "0",
+      "unrecovered_unit_contribution": {
+        "amount": "0.00",
+        "currency": "USD"
+      },
+      "sales_volume_decline_reason": null,
+      "changes": {
+        "original_price": {
+          "amount": "100.00",
+          "currency": "USD"
+        },
+        "additional_tax": {
+          "amount": "5.00",
+          "currency": "USD"
+        },
+        "price_adjustment": {
+          "amount": "6.02",
+          "currency": "USD"
+        },
+        "adjusted_price": {
+          "amount": "106.02",
+          "currency": "USD"
+        },
+        "original_contribution": {
+          "amount": "45.50",
+          "currency": "USD"
+        },
+        "adjusted_contribution": {
+          "amount": "45.50",
+          "currency": "USD"
+        },
+        "contribution_change": {
+          "amount": "0.00",
+          "currency": "USD"
+        },
+        "contribution_change_rate": "0",
+        "contribution_change_reason": null
+      }
+    }
+  ],
+  "assumptions": [
+    "Scenario ad valorem duty uses a hypothetical rate.",
+    "售价按扣除代收销售税后的单件销售收入填报；系统不自动拆税。",
+    "所有金额使用商品币种；没有自动汇率换算。采购、包装、物流与税费应分别填报，避免重复计入。",
+    "退货损失率是按销售收入估算的预期损失比例，不是退货发生率。",
+    "固定包裹费按一个测算单件承担一次费用计入；可抵扣进口 VAT 不计入贡献成本，但不代表无需支付。",
+    "当前模型未纳入：企业固定经营费用、所得税、融资与汇兑成本、VAT 回收期和部分抵扣、包裹分摊及销量变化。",
+    "Platform, advertising and return-loss rates apply to the unit sale price.",
+    "Price projections hold supplied tax amounts constant and round percentage fees to cents."
+  ],
+  "scenario_assumptions": [
+    "Scenario ad valorem duty uses a hypothetical rate.",
+    "售价按扣除代收销售税后的单件销售收入填报；系统不自动拆税。",
+    "所有金额使用商品币种；没有自动汇率换算。采购、包装、物流与税费应分别填报，避免重复计入。",
+    "退货损失率是按销售收入估算的预期损失比例，不是退货发生率。",
+    "固定包裹费按一个测算单件承担一次费用计入；可抵扣进口 VAT 不计入贡献成本，但不代表无需支付。",
+    "当前模型未纳入：企业固定经营费用、所得税、融资与汇兑成本、VAT 回收期和部分抵扣、包裹分摊及销量变化。",
+    "Platform, advertising and return-loss rates apply to the unit sale price.",
+    "Price projections hold supplied tax amounts constant and round percentage fees to cents."
+  ],
+  "actions": [
+    {
+      "kind": "full_pass_through",
+      "result": {
+        "mode": "FULL",
+        "status": "COMPUTED",
+        "tax": {
+          "status": "COMPUTED",
+          "tax_items": [
+            {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "contribution_cost": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "taxable_value": null,
+              "rate": null,
+              "formula": "fixed_amount",
+              "policy_id": "demo-us-effective",
+              "policy_status": "EFFECTIVE",
+              "policy_version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "rate_is_hypothetical": false
+            },
+            {
+              "fee_type": "AD_VALOREM_DUTY",
+              "amount": {
+                "amount": "10.00",
+                "currency": "USD"
+              },
+              "contribution_cost": {
+                "amount": "10.00",
+                "currency": "USD"
+              },
+              "taxable_value": {
+                "amount": "50.00",
+                "currency": "USD"
+              },
+              "rate": "0.2",
+              "formula": "taxable_value * hypothetical_duty_rate",
+              "policy_id": "demo-us-effective",
+              "policy_status": "EFFECTIVE",
+              "policy_version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "rate_is_hypothetical": true
+            }
+          ],
+          "reason": null,
+          "conflicting_rules": [],
+          "matched_rules": [
+            {
+              "policy": {
+                "policy_id": "demo-us-effective",
+                "market": "US",
+                "status": "EFFECTIVE",
+                "effective_from": "2026-11-01",
+                "effective_to": "2026-11-30",
+                "version": "2026.11",
+                "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+                "rules": [
+                  {
+                    "fee_type": "FIXED_PARCEL_FEE",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": null,
+                    "fixed_amount": {
+                      "amount": "3.50",
+                      "currency": "USD"
+                    },
+                    "min_value": null,
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  },
+                  {
+                    "fee_type": "AD_VALOREM_DUTY",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": "0.10",
+                    "fixed_amount": null,
+                    "min_value": "10.00",
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  }
+                ]
+              },
+              "rule": {
+                "fee_type": "FIXED_PARCEL_FEE",
+                "origin": "CN",
+                "hs_prefix": "854442",
+                "rate": null,
+                "fixed_amount": {
+                  "amount": "3.50",
+                  "currency": "USD"
+                },
+                "min_value": null,
+                "max_value": "150.00",
+                "value_currency": "USD",
+                "eu_member_state": null,
+                "vat_base": null
+              }
+            },
+            {
+              "policy": {
+                "policy_id": "demo-us-effective",
+                "market": "US",
+                "status": "EFFECTIVE",
+                "effective_from": "2026-11-01",
+                "effective_to": "2026-11-30",
+                "version": "2026.11",
+                "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+                "rules": [
+                  {
+                    "fee_type": "FIXED_PARCEL_FEE",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": null,
+                    "fixed_amount": {
+                      "amount": "3.50",
+                      "currency": "USD"
+                    },
+                    "min_value": null,
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  },
+                  {
+                    "fee_type": "AD_VALOREM_DUTY",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": "0.10",
+                    "fixed_amount": null,
+                    "min_value": "10.00",
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  }
+                ]
+              },
+              "rule": {
+                "fee_type": "AD_VALOREM_DUTY",
+                "origin": "CN",
+                "hs_prefix": "854442",
+                "rate": "0.10",
+                "fixed_amount": null,
+                "min_value": "10.00",
+                "max_value": "150.00",
+                "value_currency": "USD",
+                "eu_member_state": null,
+                "vat_base": null
+              }
+            }
+          ],
+          "blocking_rules": []
+        },
+        "profit": {
+          "status": "COMPUTED",
+          "tax_items": [
+            {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "taxable_value": null
+            },
+            {
+              "fee_type": "AD_VALOREM_DUTY",
+              "amount": {
+                "amount": "10.00",
+                "currency": "USD"
+              },
+              "taxable_value": {
+                "amount": "50.00",
+                "currency": "USD"
+              }
+            }
+          ],
+          "revenue": {
+            "amount": "105.00",
+            "currency": "USD"
+          },
+          "controllable_costs": {
+            "purchase_cost": {
+              "amount": "20.00",
+              "currency": "USD"
+            },
+            "packaging": {
+              "amount": "2.00",
+              "currency": "USD"
+            },
+            "first_mile": {
+              "amount": "3.00",
+              "currency": "USD"
+            },
+            "last_mile": {
+              "amount": "4.00",
+              "currency": "USD"
+            },
+            "platform_fee": {
+              "amount": "10.50",
+              "currency": "USD"
+            },
+            "advertising_fee": {
+              "amount": "5.25",
+              "currency": "USD"
+            },
+            "return_loss": {
+              "amount": "2.10",
+              "currency": "USD"
+            }
+          },
+          "total_variable_cost": {
+            "amount": "60.35",
+            "currency": "USD"
+          },
+          "contribution_profit": {
+            "amount": "44.65",
+            "currency": "USD"
+          },
+          "contribution_margin": "0.4252380952380952380952380952",
+          "break_even_price": {
+            "amount": "51.20",
+            "currency": "USD"
+          },
+          "target_price": {
+            "amount": "67.47",
+            "currency": "USD"
+          },
+          "assumptions": [
+            "售价按扣除代收销售税后的单件销售收入填报；系统不自动拆税。",
+            "所有金额使用商品币种；没有自动汇率换算。采购、包装、物流与税费应分别填报，避免重复计入。",
+            "退货损失率是按销售收入估算的预期损失比例，不是退货发生率。",
+            "固定包裹费按一个测算单件承担一次费用计入；可抵扣进口 VAT 不计入贡献成本，但不代表无需支付。",
+            "当前模型未纳入：企业固定经营费用、所得税、融资与汇兑成本、VAT 回收期和部分抵扣、包裹分摊及销量变化。",
+            "Platform, advertising and return-loss rates apply to the unit sale price.",
+            "Price projections hold supplied tax amounts constant and round percentage fees to cents."
+          ],
+          "reason": null,
+          "break_even_price_reason": null,
+          "target_price_reason": null
+        },
+        "reason": null,
+        "monthly_contribution_at_reference_volume": null,
+        "max_sales_volume_decline": null,
+        "unrecovered_unit_contribution": {
+          "amount": "0.85",
+          "currency": "USD"
+        },
+        "sales_volume_decline_reason": null,
+        "changes": {
+          "original_price": {
+            "amount": "100.00",
+            "currency": "USD"
+          },
+          "additional_tax": {
+            "amount": "5.00",
+            "currency": "USD"
+          },
+          "price_adjustment": {
+            "amount": "5.00",
+            "currency": "USD"
+          },
+          "adjusted_price": {
+            "amount": "105.00",
+            "currency": "USD"
+          },
+          "original_contribution": {
+            "amount": "45.50",
+            "currency": "USD"
+          },
+          "adjusted_contribution": {
+            "amount": "44.65",
+            "currency": "USD"
+          },
+          "contribution_change": {
+            "amount": "-0.85",
+            "currency": "USD"
+          },
+          "contribution_change_rate": "-0.01868131868131868131868131868",
+          "contribution_change_reason": null
+        }
+      },
+      "product": {
+        "market": "US",
+        "eu_member_state": null,
+        "import_vat_recoverable": null,
+        "sku": "DEMO-US",
+        "description": "Synthetic USB charging cable",
+        "hs_code_candidate": "854442",
+        "origin": "CN",
+        "currency": "USD",
+        "sale_price": "100.00",
+        "taxable_value": {
+          "amount": "50.00",
+          "currency": "USD"
+        },
+        "purchase_cost": "20.00",
+        "packaging": "2.00",
+        "first_mile": "3.00",
+        "last_mile": "4.00",
+        "platform_fee_rate": "0.1",
+        "ad_fee_rate": "0.05",
+        "return_loss_rate": "0.02",
+        "fulfillment_mode": "direct",
+        "target_contribution_margin": "0.2"
+      },
+      "context": {
+        "market": "US",
+        "eu_member_state": null,
+        "import_vat_recoverable": null,
+        "baseline_as_of": "2026-11-16",
+        "scenario_as_of": "2026-11-16",
+        "include_announced": false,
+        "baseline_monthly_volume": null,
+        "adjustments": {
+          "duty_rate": "0.2",
+          "first_mile": null,
+          "last_mile": null
+        }
+      },
+      "baseline": {
+        "mode": null,
+        "status": "COMPUTED",
+        "tax": {
+          "status": "COMPUTED",
+          "tax_items": [
+            {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "contribution_cost": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "taxable_value": null,
+              "rate": null,
+              "formula": "fixed_amount",
+              "policy_id": "demo-us-effective",
+              "policy_status": "EFFECTIVE",
+              "policy_version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "rate_is_hypothetical": false
+            },
+            {
+              "fee_type": "AD_VALOREM_DUTY",
+              "amount": {
+                "amount": "5.00",
+                "currency": "USD"
+              },
+              "contribution_cost": {
+                "amount": "5.00",
+                "currency": "USD"
+              },
+              "taxable_value": {
+                "amount": "50.00",
+                "currency": "USD"
+              },
+              "rate": "0.10",
+              "formula": "taxable_value * rate",
+              "policy_id": "demo-us-effective",
+              "policy_status": "EFFECTIVE",
+              "policy_version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "rate_is_hypothetical": false
+            }
+          ],
+          "reason": null,
+          "conflicting_rules": [],
+          "matched_rules": [
+            {
+              "policy": {
+                "policy_id": "demo-us-effective",
+                "market": "US",
+                "status": "EFFECTIVE",
+                "effective_from": "2026-11-01",
+                "effective_to": "2026-11-30",
+                "version": "2026.11",
+                "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+                "rules": [
+                  {
+                    "fee_type": "FIXED_PARCEL_FEE",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": null,
+                    "fixed_amount": {
+                      "amount": "3.50",
+                      "currency": "USD"
+                    },
+                    "min_value": null,
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  },
+                  {
+                    "fee_type": "AD_VALOREM_DUTY",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": "0.10",
+                    "fixed_amount": null,
+                    "min_value": "10.00",
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  }
+                ]
+              },
+              "rule": {
+                "fee_type": "FIXED_PARCEL_FEE",
+                "origin": "CN",
+                "hs_prefix": "854442",
+                "rate": null,
+                "fixed_amount": {
+                  "amount": "3.50",
+                  "currency": "USD"
+                },
+                "min_value": null,
+                "max_value": "150.00",
+                "value_currency": "USD",
+                "eu_member_state": null,
+                "vat_base": null
+              }
+            },
+            {
+              "policy": {
+                "policy_id": "demo-us-effective",
+                "market": "US",
+                "status": "EFFECTIVE",
+                "effective_from": "2026-11-01",
+                "effective_to": "2026-11-30",
+                "version": "2026.11",
+                "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+                "rules": [
+                  {
+                    "fee_type": "FIXED_PARCEL_FEE",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": null,
+                    "fixed_amount": {
+                      "amount": "3.50",
+                      "currency": "USD"
+                    },
+                    "min_value": null,
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  },
+                  {
+                    "fee_type": "AD_VALOREM_DUTY",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": "0.10",
+                    "fixed_amount": null,
+                    "min_value": "10.00",
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  }
+                ]
+              },
+              "rule": {
+                "fee_type": "AD_VALOREM_DUTY",
+                "origin": "CN",
+                "hs_prefix": "854442",
+                "rate": "0.10",
+                "fixed_amount": null,
+                "min_value": "10.00",
+                "max_value": "150.00",
+                "value_currency": "USD",
+                "eu_member_state": null,
+                "vat_base": null
+              }
+            }
+          ],
+          "blocking_rules": []
+        },
+        "profit": {
+          "status": "COMPUTED",
+          "tax_items": [
+            {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "taxable_value": null
+            },
+            {
+              "fee_type": "AD_VALOREM_DUTY",
+              "amount": {
+                "amount": "5.00",
+                "currency": "USD"
+              },
+              "taxable_value": {
+                "amount": "50.00",
+                "currency": "USD"
+              }
+            }
+          ],
+          "revenue": {
+            "amount": "100.00",
+            "currency": "USD"
+          },
+          "controllable_costs": {
+            "purchase_cost": {
+              "amount": "20.00",
+              "currency": "USD"
+            },
+            "packaging": {
+              "amount": "2.00",
+              "currency": "USD"
+            },
+            "first_mile": {
+              "amount": "3.00",
+              "currency": "USD"
+            },
+            "last_mile": {
+              "amount": "4.00",
+              "currency": "USD"
+            },
+            "platform_fee": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "advertising_fee": {
+              "amount": "5.00",
+              "currency": "USD"
+            },
+            "return_loss": {
+              "amount": "2.00",
+              "currency": "USD"
+            }
+          },
+          "total_variable_cost": {
+            "amount": "54.50",
+            "currency": "USD"
+          },
+          "contribution_profit": {
+            "amount": "45.50",
+            "currency": "USD"
+          },
+          "contribution_margin": "0.455",
+          "break_even_price": {
+            "amount": "45.18",
+            "currency": "USD"
+          },
+          "target_price": {
+            "amount": "59.53",
+            "currency": "USD"
+          },
+          "assumptions": [
+            "售价按扣除代收销售税后的单件销售收入填报；系统不自动拆税。",
+            "所有金额使用商品币种；没有自动汇率换算。采购、包装、物流与税费应分别填报，避免重复计入。",
+            "退货损失率是按销售收入估算的预期损失比例，不是退货发生率。",
+            "固定包裹费按一个测算单件承担一次费用计入；可抵扣进口 VAT 不计入贡献成本，但不代表无需支付。",
+            "当前模型未纳入：企业固定经营费用、所得税、融资与汇兑成本、VAT 回收期和部分抵扣、包裹分摊及销量变化。",
+            "Platform, advertising and return-loss rates apply to the unit sale price.",
+            "Price projections hold supplied tax amounts constant and round percentage fees to cents."
+          ],
+          "reason": null,
+          "break_even_price_reason": null,
+          "target_price_reason": null
+        },
+        "reason": null,
+        "monthly_contribution_at_reference_volume": null,
+        "max_sales_volume_decline": null,
+        "unrecovered_unit_contribution": null,
+        "sales_volume_decline_reason": null,
+        "changes": null
+      },
+      "constraints": {
+        "max_price_increase": "0.1",
+        "min_contribution_margin": null,
+        "estimates": {}
+      },
+      "feasibility": "feasible",
+      "evidence_status": "hypothetical_inputs",
+      "risk_notes": [
+        "Buyer demand may fall after a price increase.",
+        "Validate hypothetical scenario inputs before implementation."
+      ],
+      "reasons": [],
+      "price_increase": "0.05",
+      "implementation_cost": null,
+      "response_days": null
+    },
+    {
+      "kind": "partial_pass_through",
+      "result": {
+        "mode": "PARTIAL",
+        "status": "COMPUTED",
+        "tax": {
+          "status": "COMPUTED",
+          "tax_items": [
+            {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "contribution_cost": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "taxable_value": null,
+              "rate": null,
+              "formula": "fixed_amount",
+              "policy_id": "demo-us-effective",
+              "policy_status": "EFFECTIVE",
+              "policy_version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "rate_is_hypothetical": false
+            },
+            {
+              "fee_type": "AD_VALOREM_DUTY",
+              "amount": {
+                "amount": "10.00",
+                "currency": "USD"
+              },
+              "contribution_cost": {
+                "amount": "10.00",
+                "currency": "USD"
+              },
+              "taxable_value": {
+                "amount": "50.00",
+                "currency": "USD"
+              },
+              "rate": "0.2",
+              "formula": "taxable_value * hypothetical_duty_rate",
+              "policy_id": "demo-us-effective",
+              "policy_status": "EFFECTIVE",
+              "policy_version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "rate_is_hypothetical": true
+            }
+          ],
+          "reason": null,
+          "conflicting_rules": [],
+          "matched_rules": [
+            {
+              "policy": {
+                "policy_id": "demo-us-effective",
+                "market": "US",
+                "status": "EFFECTIVE",
+                "effective_from": "2026-11-01",
+                "effective_to": "2026-11-30",
+                "version": "2026.11",
+                "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+                "rules": [
+                  {
+                    "fee_type": "FIXED_PARCEL_FEE",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": null,
+                    "fixed_amount": {
+                      "amount": "3.50",
+                      "currency": "USD"
+                    },
+                    "min_value": null,
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  },
+                  {
+                    "fee_type": "AD_VALOREM_DUTY",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": "0.10",
+                    "fixed_amount": null,
+                    "min_value": "10.00",
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  }
+                ]
+              },
+              "rule": {
+                "fee_type": "FIXED_PARCEL_FEE",
+                "origin": "CN",
+                "hs_prefix": "854442",
+                "rate": null,
+                "fixed_amount": {
+                  "amount": "3.50",
+                  "currency": "USD"
+                },
+                "min_value": null,
+                "max_value": "150.00",
+                "value_currency": "USD",
+                "eu_member_state": null,
+                "vat_base": null
+              }
+            },
+            {
+              "policy": {
+                "policy_id": "demo-us-effective",
+                "market": "US",
+                "status": "EFFECTIVE",
+                "effective_from": "2026-11-01",
+                "effective_to": "2026-11-30",
+                "version": "2026.11",
+                "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+                "rules": [
+                  {
+                    "fee_type": "FIXED_PARCEL_FEE",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": null,
+                    "fixed_amount": {
+                      "amount": "3.50",
+                      "currency": "USD"
+                    },
+                    "min_value": null,
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  },
+                  {
+                    "fee_type": "AD_VALOREM_DUTY",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": "0.10",
+                    "fixed_amount": null,
+                    "min_value": "10.00",
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  }
+                ]
+              },
+              "rule": {
+                "fee_type": "AD_VALOREM_DUTY",
+                "origin": "CN",
+                "hs_prefix": "854442",
+                "rate": "0.10",
+                "fixed_amount": null,
+                "min_value": "10.00",
+                "max_value": "150.00",
+                "value_currency": "USD",
+                "eu_member_state": null,
+                "vat_base": null
+              }
+            }
+          ],
+          "blocking_rules": []
+        },
+        "profit": {
+          "status": "COMPUTED",
+          "tax_items": [
+            {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "taxable_value": null
+            },
+            {
+              "fee_type": "AD_VALOREM_DUTY",
+              "amount": {
+                "amount": "10.00",
+                "currency": "USD"
+              },
+              "taxable_value": {
+                "amount": "50.00",
+                "currency": "USD"
+              }
+            }
+          ],
+          "revenue": {
+            "amount": "102.50",
+            "currency": "USD"
+          },
+          "controllable_costs": {
+            "purchase_cost": {
+              "amount": "20.00",
+              "currency": "USD"
+            },
+            "packaging": {
+              "amount": "2.00",
+              "currency": "USD"
+            },
+            "first_mile": {
+              "amount": "3.00",
+              "currency": "USD"
+            },
+            "last_mile": {
+              "amount": "4.00",
+              "currency": "USD"
+            },
+            "platform_fee": {
+              "amount": "10.25",
+              "currency": "USD"
+            },
+            "advertising_fee": {
+              "amount": "5.13",
+              "currency": "USD"
+            },
+            "return_loss": {
+              "amount": "2.05",
+              "currency": "USD"
+            }
+          },
+          "total_variable_cost": {
+            "amount": "59.93",
+            "currency": "USD"
+          },
+          "contribution_profit": {
+            "amount": "42.57",
+            "currency": "USD"
+          },
+          "contribution_margin": "0.4153170731707317073170731707",
+          "break_even_price": {
+            "amount": "51.20",
+            "currency": "USD"
+          },
+          "target_price": {
+            "amount": "67.47",
+            "currency": "USD"
+          },
+          "assumptions": [
+            "售价按扣除代收销售税后的单件销售收入填报；系统不自动拆税。",
+            "所有金额使用商品币种；没有自动汇率换算。采购、包装、物流与税费应分别填报，避免重复计入。",
+            "退货损失率是按销售收入估算的预期损失比例，不是退货发生率。",
+            "固定包裹费按一个测算单件承担一次费用计入；可抵扣进口 VAT 不计入贡献成本，但不代表无需支付。",
+            "当前模型未纳入：企业固定经营费用、所得税、融资与汇兑成本、VAT 回收期和部分抵扣、包裹分摊及销量变化。",
+            "Platform, advertising and return-loss rates apply to the unit sale price.",
+            "Price projections hold supplied tax amounts constant and round percentage fees to cents."
+          ],
+          "reason": null,
+          "break_even_price_reason": null,
+          "target_price_reason": null
+        },
+        "reason": null,
+        "monthly_contribution_at_reference_volume": null,
+        "max_sales_volume_decline": null,
+        "unrecovered_unit_contribution": {
+          "amount": "2.93",
+          "currency": "USD"
+        },
+        "sales_volume_decline_reason": null,
+        "changes": {
+          "original_price": {
+            "amount": "100.00",
+            "currency": "USD"
+          },
+          "additional_tax": {
+            "amount": "5.00",
+            "currency": "USD"
+          },
+          "price_adjustment": {
+            "amount": "2.50",
+            "currency": "USD"
+          },
+          "adjusted_price": {
+            "amount": "102.50",
+            "currency": "USD"
+          },
+          "original_contribution": {
+            "amount": "45.50",
+            "currency": "USD"
+          },
+          "adjusted_contribution": {
+            "amount": "42.57",
+            "currency": "USD"
+          },
+          "contribution_change": {
+            "amount": "-2.93",
+            "currency": "USD"
+          },
+          "contribution_change_rate": "-0.06439560439560439560439560440",
+          "contribution_change_reason": null
+        }
+      },
+      "product": {
+        "market": "US",
+        "eu_member_state": null,
+        "import_vat_recoverable": null,
+        "sku": "DEMO-US",
+        "description": "Synthetic USB charging cable",
+        "hs_code_candidate": "854442",
+        "origin": "CN",
+        "currency": "USD",
+        "sale_price": "100.00",
+        "taxable_value": {
+          "amount": "50.00",
+          "currency": "USD"
+        },
+        "purchase_cost": "20.00",
+        "packaging": "2.00",
+        "first_mile": "3.00",
+        "last_mile": "4.00",
+        "platform_fee_rate": "0.1",
+        "ad_fee_rate": "0.05",
+        "return_loss_rate": "0.02",
+        "fulfillment_mode": "direct",
+        "target_contribution_margin": "0.2"
+      },
+      "context": {
+        "market": "US",
+        "eu_member_state": null,
+        "import_vat_recoverable": null,
+        "baseline_as_of": "2026-11-16",
+        "scenario_as_of": "2026-11-16",
+        "include_announced": false,
+        "baseline_monthly_volume": null,
+        "adjustments": {
+          "duty_rate": "0.2",
+          "first_mile": null,
+          "last_mile": null
+        }
+      },
+      "baseline": {
+        "mode": null,
+        "status": "COMPUTED",
+        "tax": {
+          "status": "COMPUTED",
+          "tax_items": [
+            {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "contribution_cost": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "taxable_value": null,
+              "rate": null,
+              "formula": "fixed_amount",
+              "policy_id": "demo-us-effective",
+              "policy_status": "EFFECTIVE",
+              "policy_version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "rate_is_hypothetical": false
+            },
+            {
+              "fee_type": "AD_VALOREM_DUTY",
+              "amount": {
+                "amount": "5.00",
+                "currency": "USD"
+              },
+              "contribution_cost": {
+                "amount": "5.00",
+                "currency": "USD"
+              },
+              "taxable_value": {
+                "amount": "50.00",
+                "currency": "USD"
+              },
+              "rate": "0.10",
+              "formula": "taxable_value * rate",
+              "policy_id": "demo-us-effective",
+              "policy_status": "EFFECTIVE",
+              "policy_version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "rate_is_hypothetical": false
+            }
+          ],
+          "reason": null,
+          "conflicting_rules": [],
+          "matched_rules": [
+            {
+              "policy": {
+                "policy_id": "demo-us-effective",
+                "market": "US",
+                "status": "EFFECTIVE",
+                "effective_from": "2026-11-01",
+                "effective_to": "2026-11-30",
+                "version": "2026.11",
+                "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+                "rules": [
+                  {
+                    "fee_type": "FIXED_PARCEL_FEE",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": null,
+                    "fixed_amount": {
+                      "amount": "3.50",
+                      "currency": "USD"
+                    },
+                    "min_value": null,
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  },
+                  {
+                    "fee_type": "AD_VALOREM_DUTY",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": "0.10",
+                    "fixed_amount": null,
+                    "min_value": "10.00",
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  }
+                ]
+              },
+              "rule": {
+                "fee_type": "FIXED_PARCEL_FEE",
+                "origin": "CN",
+                "hs_prefix": "854442",
+                "rate": null,
+                "fixed_amount": {
+                  "amount": "3.50",
+                  "currency": "USD"
+                },
+                "min_value": null,
+                "max_value": "150.00",
+                "value_currency": "USD",
+                "eu_member_state": null,
+                "vat_base": null
+              }
+            },
+            {
+              "policy": {
+                "policy_id": "demo-us-effective",
+                "market": "US",
+                "status": "EFFECTIVE",
+                "effective_from": "2026-11-01",
+                "effective_to": "2026-11-30",
+                "version": "2026.11",
+                "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+                "rules": [
+                  {
+                    "fee_type": "FIXED_PARCEL_FEE",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": null,
+                    "fixed_amount": {
+                      "amount": "3.50",
+                      "currency": "USD"
+                    },
+                    "min_value": null,
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  },
+                  {
+                    "fee_type": "AD_VALOREM_DUTY",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": "0.10",
+                    "fixed_amount": null,
+                    "min_value": "10.00",
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  }
+                ]
+              },
+              "rule": {
+                "fee_type": "AD_VALOREM_DUTY",
+                "origin": "CN",
+                "hs_prefix": "854442",
+                "rate": "0.10",
+                "fixed_amount": null,
+                "min_value": "10.00",
+                "max_value": "150.00",
+                "value_currency": "USD",
+                "eu_member_state": null,
+                "vat_base": null
+              }
+            }
+          ],
+          "blocking_rules": []
+        },
+        "profit": {
+          "status": "COMPUTED",
+          "tax_items": [
+            {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "taxable_value": null
+            },
+            {
+              "fee_type": "AD_VALOREM_DUTY",
+              "amount": {
+                "amount": "5.00",
+                "currency": "USD"
+              },
+              "taxable_value": {
+                "amount": "50.00",
+                "currency": "USD"
+              }
+            }
+          ],
+          "revenue": {
+            "amount": "100.00",
+            "currency": "USD"
+          },
+          "controllable_costs": {
+            "purchase_cost": {
+              "amount": "20.00",
+              "currency": "USD"
+            },
+            "packaging": {
+              "amount": "2.00",
+              "currency": "USD"
+            },
+            "first_mile": {
+              "amount": "3.00",
+              "currency": "USD"
+            },
+            "last_mile": {
+              "amount": "4.00",
+              "currency": "USD"
+            },
+            "platform_fee": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "advertising_fee": {
+              "amount": "5.00",
+              "currency": "USD"
+            },
+            "return_loss": {
+              "amount": "2.00",
+              "currency": "USD"
+            }
+          },
+          "total_variable_cost": {
+            "amount": "54.50",
+            "currency": "USD"
+          },
+          "contribution_profit": {
+            "amount": "45.50",
+            "currency": "USD"
+          },
+          "contribution_margin": "0.455",
+          "break_even_price": {
+            "amount": "45.18",
+            "currency": "USD"
+          },
+          "target_price": {
+            "amount": "59.53",
+            "currency": "USD"
+          },
+          "assumptions": [
+            "售价按扣除代收销售税后的单件销售收入填报；系统不自动拆税。",
+            "所有金额使用商品币种；没有自动汇率换算。采购、包装、物流与税费应分别填报，避免重复计入。",
+            "退货损失率是按销售收入估算的预期损失比例，不是退货发生率。",
+            "固定包裹费按一个测算单件承担一次费用计入；可抵扣进口 VAT 不计入贡献成本，但不代表无需支付。",
+            "当前模型未纳入：企业固定经营费用、所得税、融资与汇兑成本、VAT 回收期和部分抵扣、包裹分摊及销量变化。",
+            "Platform, advertising and return-loss rates apply to the unit sale price.",
+            "Price projections hold supplied tax amounts constant and round percentage fees to cents."
+          ],
+          "reason": null,
+          "break_even_price_reason": null,
+          "target_price_reason": null
+        },
+        "reason": null,
+        "monthly_contribution_at_reference_volume": null,
+        "max_sales_volume_decline": null,
+        "unrecovered_unit_contribution": null,
+        "sales_volume_decline_reason": null,
+        "changes": null
+      },
+      "constraints": {
+        "max_price_increase": "0.1",
+        "min_contribution_margin": null,
+        "estimates": {}
+      },
+      "feasibility": "feasible",
+      "evidence_status": "hypothetical_inputs",
+      "risk_notes": [
+        "Demand may fall and the seller may retain part of the cost.",
+        "Validate hypothetical scenario inputs before implementation."
+      ],
+      "reasons": [],
+      "price_increase": "0.025",
+      "implementation_cost": null,
+      "response_days": null
+    },
+    {
+      "kind": "seller_absorb",
+      "result": {
+        "mode": "ABSORB",
+        "status": "COMPUTED",
+        "tax": {
+          "status": "COMPUTED",
+          "tax_items": [
+            {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "contribution_cost": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "taxable_value": null,
+              "rate": null,
+              "formula": "fixed_amount",
+              "policy_id": "demo-us-effective",
+              "policy_status": "EFFECTIVE",
+              "policy_version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "rate_is_hypothetical": false
+            },
+            {
+              "fee_type": "AD_VALOREM_DUTY",
+              "amount": {
+                "amount": "10.00",
+                "currency": "USD"
+              },
+              "contribution_cost": {
+                "amount": "10.00",
+                "currency": "USD"
+              },
+              "taxable_value": {
+                "amount": "50.00",
+                "currency": "USD"
+              },
+              "rate": "0.2",
+              "formula": "taxable_value * hypothetical_duty_rate",
+              "policy_id": "demo-us-effective",
+              "policy_status": "EFFECTIVE",
+              "policy_version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "rate_is_hypothetical": true
+            }
+          ],
+          "reason": null,
+          "conflicting_rules": [],
+          "matched_rules": [
+            {
+              "policy": {
+                "policy_id": "demo-us-effective",
+                "market": "US",
+                "status": "EFFECTIVE",
+                "effective_from": "2026-11-01",
+                "effective_to": "2026-11-30",
+                "version": "2026.11",
+                "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+                "rules": [
+                  {
+                    "fee_type": "FIXED_PARCEL_FEE",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": null,
+                    "fixed_amount": {
+                      "amount": "3.50",
+                      "currency": "USD"
+                    },
+                    "min_value": null,
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  },
+                  {
+                    "fee_type": "AD_VALOREM_DUTY",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": "0.10",
+                    "fixed_amount": null,
+                    "min_value": "10.00",
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  }
+                ]
+              },
+              "rule": {
+                "fee_type": "FIXED_PARCEL_FEE",
+                "origin": "CN",
+                "hs_prefix": "854442",
+                "rate": null,
+                "fixed_amount": {
+                  "amount": "3.50",
+                  "currency": "USD"
+                },
+                "min_value": null,
+                "max_value": "150.00",
+                "value_currency": "USD",
+                "eu_member_state": null,
+                "vat_base": null
+              }
+            },
+            {
+              "policy": {
+                "policy_id": "demo-us-effective",
+                "market": "US",
+                "status": "EFFECTIVE",
+                "effective_from": "2026-11-01",
+                "effective_to": "2026-11-30",
+                "version": "2026.11",
+                "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+                "rules": [
+                  {
+                    "fee_type": "FIXED_PARCEL_FEE",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": null,
+                    "fixed_amount": {
+                      "amount": "3.50",
+                      "currency": "USD"
+                    },
+                    "min_value": null,
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  },
+                  {
+                    "fee_type": "AD_VALOREM_DUTY",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": "0.10",
+                    "fixed_amount": null,
+                    "min_value": "10.00",
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  }
+                ]
+              },
+              "rule": {
+                "fee_type": "AD_VALOREM_DUTY",
+                "origin": "CN",
+                "hs_prefix": "854442",
+                "rate": "0.10",
+                "fixed_amount": null,
+                "min_value": "10.00",
+                "max_value": "150.00",
+                "value_currency": "USD",
+                "eu_member_state": null,
+                "vat_base": null
+              }
+            }
+          ],
+          "blocking_rules": []
+        },
+        "profit": {
+          "status": "COMPUTED",
+          "tax_items": [
+            {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "taxable_value": null
+            },
+            {
+              "fee_type": "AD_VALOREM_DUTY",
+              "amount": {
+                "amount": "10.00",
+                "currency": "USD"
+              },
+              "taxable_value": {
+                "amount": "50.00",
+                "currency": "USD"
+              }
+            }
+          ],
+          "revenue": {
+            "amount": "100.00",
+            "currency": "USD"
+          },
+          "controllable_costs": {
+            "purchase_cost": {
+              "amount": "20.00",
+              "currency": "USD"
+            },
+            "packaging": {
+              "amount": "2.00",
+              "currency": "USD"
+            },
+            "first_mile": {
+              "amount": "3.00",
+              "currency": "USD"
+            },
+            "last_mile": {
+              "amount": "4.00",
+              "currency": "USD"
+            },
+            "platform_fee": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "advertising_fee": {
+              "amount": "5.00",
+              "currency": "USD"
+            },
+            "return_loss": {
+              "amount": "2.00",
+              "currency": "USD"
+            }
+          },
+          "total_variable_cost": {
+            "amount": "59.50",
+            "currency": "USD"
+          },
+          "contribution_profit": {
+            "amount": "40.50",
+            "currency": "USD"
+          },
+          "contribution_margin": "0.405",
+          "break_even_price": {
+            "amount": "51.20",
+            "currency": "USD"
+          },
+          "target_price": {
+            "amount": "67.47",
+            "currency": "USD"
+          },
+          "assumptions": [
+            "售价按扣除代收销售税后的单件销售收入填报；系统不自动拆税。",
+            "所有金额使用商品币种；没有自动汇率换算。采购、包装、物流与税费应分别填报，避免重复计入。",
+            "退货损失率是按销售收入估算的预期损失比例，不是退货发生率。",
+            "固定包裹费按一个测算单件承担一次费用计入；可抵扣进口 VAT 不计入贡献成本，但不代表无需支付。",
+            "当前模型未纳入：企业固定经营费用、所得税、融资与汇兑成本、VAT 回收期和部分抵扣、包裹分摊及销量变化。",
+            "Platform, advertising and return-loss rates apply to the unit sale price.",
+            "Price projections hold supplied tax amounts constant and round percentage fees to cents."
+          ],
+          "reason": null,
+          "break_even_price_reason": null,
+          "target_price_reason": null
+        },
+        "reason": null,
+        "monthly_contribution_at_reference_volume": null,
+        "max_sales_volume_decline": null,
+        "unrecovered_unit_contribution": {
+          "amount": "5.00",
+          "currency": "USD"
+        },
+        "sales_volume_decline_reason": null,
+        "changes": {
+          "original_price": {
+            "amount": "100.00",
+            "currency": "USD"
+          },
+          "additional_tax": {
+            "amount": "5.00",
+            "currency": "USD"
+          },
+          "price_adjustment": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "adjusted_price": {
+            "amount": "100.00",
+            "currency": "USD"
+          },
+          "original_contribution": {
+            "amount": "45.50",
+            "currency": "USD"
+          },
+          "adjusted_contribution": {
+            "amount": "40.50",
+            "currency": "USD"
+          },
+          "contribution_change": {
+            "amount": "-5.00",
+            "currency": "USD"
+          },
+          "contribution_change_rate": "-0.1098901098901098901098901099",
+          "contribution_change_reason": null
+        }
+      },
+      "product": {
+        "market": "US",
+        "eu_member_state": null,
+        "import_vat_recoverable": null,
+        "sku": "DEMO-US",
+        "description": "Synthetic USB charging cable",
+        "hs_code_candidate": "854442",
+        "origin": "CN",
+        "currency": "USD",
+        "sale_price": "100.00",
+        "taxable_value": {
+          "amount": "50.00",
+          "currency": "USD"
+        },
+        "purchase_cost": "20.00",
+        "packaging": "2.00",
+        "first_mile": "3.00",
+        "last_mile": "4.00",
+        "platform_fee_rate": "0.1",
+        "ad_fee_rate": "0.05",
+        "return_loss_rate": "0.02",
+        "fulfillment_mode": "direct",
+        "target_contribution_margin": "0.2"
+      },
+      "context": {
+        "market": "US",
+        "eu_member_state": null,
+        "import_vat_recoverable": null,
+        "baseline_as_of": "2026-11-16",
+        "scenario_as_of": "2026-11-16",
+        "include_announced": false,
+        "baseline_monthly_volume": null,
+        "adjustments": {
+          "duty_rate": "0.2",
+          "first_mile": null,
+          "last_mile": null
+        }
+      },
+      "baseline": {
+        "mode": null,
+        "status": "COMPUTED",
+        "tax": {
+          "status": "COMPUTED",
+          "tax_items": [
+            {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "contribution_cost": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "taxable_value": null,
+              "rate": null,
+              "formula": "fixed_amount",
+              "policy_id": "demo-us-effective",
+              "policy_status": "EFFECTIVE",
+              "policy_version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "rate_is_hypothetical": false
+            },
+            {
+              "fee_type": "AD_VALOREM_DUTY",
+              "amount": {
+                "amount": "5.00",
+                "currency": "USD"
+              },
+              "contribution_cost": {
+                "amount": "5.00",
+                "currency": "USD"
+              },
+              "taxable_value": {
+                "amount": "50.00",
+                "currency": "USD"
+              },
+              "rate": "0.10",
+              "formula": "taxable_value * rate",
+              "policy_id": "demo-us-effective",
+              "policy_status": "EFFECTIVE",
+              "policy_version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "rate_is_hypothetical": false
+            }
+          ],
+          "reason": null,
+          "conflicting_rules": [],
+          "matched_rules": [
+            {
+              "policy": {
+                "policy_id": "demo-us-effective",
+                "market": "US",
+                "status": "EFFECTIVE",
+                "effective_from": "2026-11-01",
+                "effective_to": "2026-11-30",
+                "version": "2026.11",
+                "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+                "rules": [
+                  {
+                    "fee_type": "FIXED_PARCEL_FEE",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": null,
+                    "fixed_amount": {
+                      "amount": "3.50",
+                      "currency": "USD"
+                    },
+                    "min_value": null,
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  },
+                  {
+                    "fee_type": "AD_VALOREM_DUTY",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": "0.10",
+                    "fixed_amount": null,
+                    "min_value": "10.00",
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  }
+                ]
+              },
+              "rule": {
+                "fee_type": "FIXED_PARCEL_FEE",
+                "origin": "CN",
+                "hs_prefix": "854442",
+                "rate": null,
+                "fixed_amount": {
+                  "amount": "3.50",
+                  "currency": "USD"
+                },
+                "min_value": null,
+                "max_value": "150.00",
+                "value_currency": "USD",
+                "eu_member_state": null,
+                "vat_base": null
+              }
+            },
+            {
+              "policy": {
+                "policy_id": "demo-us-effective",
+                "market": "US",
+                "status": "EFFECTIVE",
+                "effective_from": "2026-11-01",
+                "effective_to": "2026-11-30",
+                "version": "2026.11",
+                "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+                "rules": [
+                  {
+                    "fee_type": "FIXED_PARCEL_FEE",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": null,
+                    "fixed_amount": {
+                      "amount": "3.50",
+                      "currency": "USD"
+                    },
+                    "min_value": null,
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  },
+                  {
+                    "fee_type": "AD_VALOREM_DUTY",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": "0.10",
+                    "fixed_amount": null,
+                    "min_value": "10.00",
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  }
+                ]
+              },
+              "rule": {
+                "fee_type": "AD_VALOREM_DUTY",
+                "origin": "CN",
+                "hs_prefix": "854442",
+                "rate": "0.10",
+                "fixed_amount": null,
+                "min_value": "10.00",
+                "max_value": "150.00",
+                "value_currency": "USD",
+                "eu_member_state": null,
+                "vat_base": null
+              }
+            }
+          ],
+          "blocking_rules": []
+        },
+        "profit": {
+          "status": "COMPUTED",
+          "tax_items": [
+            {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "taxable_value": null
+            },
+            {
+              "fee_type": "AD_VALOREM_DUTY",
+              "amount": {
+                "amount": "5.00",
+                "currency": "USD"
+              },
+              "taxable_value": {
+                "amount": "50.00",
+                "currency": "USD"
+              }
+            }
+          ],
+          "revenue": {
+            "amount": "100.00",
+            "currency": "USD"
+          },
+          "controllable_costs": {
+            "purchase_cost": {
+              "amount": "20.00",
+              "currency": "USD"
+            },
+            "packaging": {
+              "amount": "2.00",
+              "currency": "USD"
+            },
+            "first_mile": {
+              "amount": "3.00",
+              "currency": "USD"
+            },
+            "last_mile": {
+              "amount": "4.00",
+              "currency": "USD"
+            },
+            "platform_fee": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "advertising_fee": {
+              "amount": "5.00",
+              "currency": "USD"
+            },
+            "return_loss": {
+              "amount": "2.00",
+              "currency": "USD"
+            }
+          },
+          "total_variable_cost": {
+            "amount": "54.50",
+            "currency": "USD"
+          },
+          "contribution_profit": {
+            "amount": "45.50",
+            "currency": "USD"
+          },
+          "contribution_margin": "0.455",
+          "break_even_price": {
+            "amount": "45.18",
+            "currency": "USD"
+          },
+          "target_price": {
+            "amount": "59.53",
+            "currency": "USD"
+          },
+          "assumptions": [
+            "售价按扣除代收销售税后的单件销售收入填报；系统不自动拆税。",
+            "所有金额使用商品币种；没有自动汇率换算。采购、包装、物流与税费应分别填报，避免重复计入。",
+            "退货损失率是按销售收入估算的预期损失比例，不是退货发生率。",
+            "固定包裹费按一个测算单件承担一次费用计入；可抵扣进口 VAT 不计入贡献成本，但不代表无需支付。",
+            "当前模型未纳入：企业固定经营费用、所得税、融资与汇兑成本、VAT 回收期和部分抵扣、包裹分摊及销量变化。",
+            "Platform, advertising and return-loss rates apply to the unit sale price.",
+            "Price projections hold supplied tax amounts constant and round percentage fees to cents."
+          ],
+          "reason": null,
+          "break_even_price_reason": null,
+          "target_price_reason": null
+        },
+        "reason": null,
+        "monthly_contribution_at_reference_volume": null,
+        "max_sales_volume_decline": null,
+        "unrecovered_unit_contribution": null,
+        "sales_volume_decline_reason": null,
+        "changes": null
+      },
+      "constraints": {
+        "max_price_increase": "0.1",
+        "min_contribution_margin": null,
+        "estimates": {}
+      },
+      "feasibility": "feasible",
+      "evidence_status": "hypothetical_inputs",
+      "risk_notes": [
+        "Higher tax costs can reduce the contribution from each sale.",
+        "Validate hypothetical scenario inputs before implementation."
+      ],
+      "reasons": [],
+      "price_increase": "0",
+      "implementation_cost": null,
+      "response_days": null
+    },
+    {
+      "kind": "target_margin_price",
+      "result": {
+        "mode": null,
+        "status": "COMPUTED",
+        "tax": {
+          "status": "COMPUTED",
+          "tax_items": [
+            {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "contribution_cost": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "taxable_value": null,
+              "rate": null,
+              "formula": "fixed_amount",
+              "policy_id": "demo-us-effective",
+              "policy_status": "EFFECTIVE",
+              "policy_version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "rate_is_hypothetical": false
+            },
+            {
+              "fee_type": "AD_VALOREM_DUTY",
+              "amount": {
+                "amount": "10.00",
+                "currency": "USD"
+              },
+              "contribution_cost": {
+                "amount": "10.00",
+                "currency": "USD"
+              },
+              "taxable_value": {
+                "amount": "50.00",
+                "currency": "USD"
+              },
+              "rate": "0.2",
+              "formula": "taxable_value * hypothetical_duty_rate",
+              "policy_id": "demo-us-effective",
+              "policy_status": "EFFECTIVE",
+              "policy_version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "rate_is_hypothetical": true
+            }
+          ],
+          "reason": null,
+          "conflicting_rules": [],
+          "matched_rules": [
+            {
+              "policy": {
+                "policy_id": "demo-us-effective",
+                "market": "US",
+                "status": "EFFECTIVE",
+                "effective_from": "2026-11-01",
+                "effective_to": "2026-11-30",
+                "version": "2026.11",
+                "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+                "rules": [
+                  {
+                    "fee_type": "FIXED_PARCEL_FEE",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": null,
+                    "fixed_amount": {
+                      "amount": "3.50",
+                      "currency": "USD"
+                    },
+                    "min_value": null,
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  },
+                  {
+                    "fee_type": "AD_VALOREM_DUTY",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": "0.10",
+                    "fixed_amount": null,
+                    "min_value": "10.00",
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  }
+                ]
+              },
+              "rule": {
+                "fee_type": "FIXED_PARCEL_FEE",
+                "origin": "CN",
+                "hs_prefix": "854442",
+                "rate": null,
+                "fixed_amount": {
+                  "amount": "3.50",
+                  "currency": "USD"
+                },
+                "min_value": null,
+                "max_value": "150.00",
+                "value_currency": "USD",
+                "eu_member_state": null,
+                "vat_base": null
+              }
+            },
+            {
+              "policy": {
+                "policy_id": "demo-us-effective",
+                "market": "US",
+                "status": "EFFECTIVE",
+                "effective_from": "2026-11-01",
+                "effective_to": "2026-11-30",
+                "version": "2026.11",
+                "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+                "rules": [
+                  {
+                    "fee_type": "FIXED_PARCEL_FEE",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": null,
+                    "fixed_amount": {
+                      "amount": "3.50",
+                      "currency": "USD"
+                    },
+                    "min_value": null,
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  },
+                  {
+                    "fee_type": "AD_VALOREM_DUTY",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": "0.10",
+                    "fixed_amount": null,
+                    "min_value": "10.00",
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  }
+                ]
+              },
+              "rule": {
+                "fee_type": "AD_VALOREM_DUTY",
+                "origin": "CN",
+                "hs_prefix": "854442",
+                "rate": "0.10",
+                "fixed_amount": null,
+                "min_value": "10.00",
+                "max_value": "150.00",
+                "value_currency": "USD",
+                "eu_member_state": null,
+                "vat_base": null
+              }
+            }
+          ],
+          "blocking_rules": []
+        },
+        "profit": {
+          "status": "COMPUTED",
+          "tax_items": [
+            {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "taxable_value": null
+            },
+            {
+              "fee_type": "AD_VALOREM_DUTY",
+              "amount": {
+                "amount": "10.00",
+                "currency": "USD"
+              },
+              "taxable_value": {
+                "amount": "50.00",
+                "currency": "USD"
+              }
+            }
+          ],
+          "revenue": {
+            "amount": "67.47",
+            "currency": "USD"
+          },
+          "controllable_costs": {
+            "purchase_cost": {
+              "amount": "20.00",
+              "currency": "USD"
+            },
+            "packaging": {
+              "amount": "2.00",
+              "currency": "USD"
+            },
+            "first_mile": {
+              "amount": "3.00",
+              "currency": "USD"
+            },
+            "last_mile": {
+              "amount": "4.00",
+              "currency": "USD"
+            },
+            "platform_fee": {
+              "amount": "6.75",
+              "currency": "USD"
+            },
+            "advertising_fee": {
+              "amount": "3.37",
+              "currency": "USD"
+            },
+            "return_loss": {
+              "amount": "1.35",
+              "currency": "USD"
+            }
+          },
+          "total_variable_cost": {
+            "amount": "53.97",
+            "currency": "USD"
+          },
+          "contribution_profit": {
+            "amount": "13.50",
+            "currency": "USD"
+          },
+          "contribution_margin": "0.2000889284126278345931525122",
+          "break_even_price": {
+            "amount": "51.20",
+            "currency": "USD"
+          },
+          "target_price": {
+            "amount": "67.47",
+            "currency": "USD"
+          },
+          "assumptions": [
+            "售价按扣除代收销售税后的单件销售收入填报；系统不自动拆税。",
+            "所有金额使用商品币种；没有自动汇率换算。采购、包装、物流与税费应分别填报，避免重复计入。",
+            "退货损失率是按销售收入估算的预期损失比例，不是退货发生率。",
+            "固定包裹费按一个测算单件承担一次费用计入；可抵扣进口 VAT 不计入贡献成本，但不代表无需支付。",
+            "当前模型未纳入：企业固定经营费用、所得税、融资与汇兑成本、VAT 回收期和部分抵扣、包裹分摊及销量变化。",
+            "Platform, advertising and return-loss rates apply to the unit sale price.",
+            "Price projections hold supplied tax amounts constant and round percentage fees to cents."
+          ],
+          "reason": null,
+          "break_even_price_reason": null,
+          "target_price_reason": null
+        },
+        "reason": null,
+        "monthly_contribution_at_reference_volume": null,
+        "max_sales_volume_decline": null,
+        "unrecovered_unit_contribution": {
+          "amount": "32.00",
+          "currency": "USD"
+        },
+        "sales_volume_decline_reason": null,
+        "changes": {
+          "original_price": {
+            "amount": "100.00",
+            "currency": "USD"
+          },
+          "additional_tax": {
+            "amount": "5.00",
+            "currency": "USD"
+          },
+          "price_adjustment": {
+            "amount": "-32.53",
+            "currency": "USD"
+          },
+          "adjusted_price": {
+            "amount": "67.47",
+            "currency": "USD"
+          },
+          "original_contribution": {
+            "amount": "45.50",
+            "currency": "USD"
+          },
+          "adjusted_contribution": {
+            "amount": "13.50",
+            "currency": "USD"
+          },
+          "contribution_change": {
+            "amount": "-32.00",
+            "currency": "USD"
+          },
+          "contribution_change_rate": "-0.7032967032967032967032967033",
+          "contribution_change_reason": null
+        }
+      },
+      "product": {
+        "market": "US",
+        "eu_member_state": null,
+        "import_vat_recoverable": null,
+        "sku": "DEMO-US",
+        "description": "Synthetic USB charging cable",
+        "hs_code_candidate": "854442",
+        "origin": "CN",
+        "currency": "USD",
+        "sale_price": "100.00",
+        "taxable_value": {
+          "amount": "50.00",
+          "currency": "USD"
+        },
+        "purchase_cost": "20.00",
+        "packaging": "2.00",
+        "first_mile": "3.00",
+        "last_mile": "4.00",
+        "platform_fee_rate": "0.1",
+        "ad_fee_rate": "0.05",
+        "return_loss_rate": "0.02",
+        "fulfillment_mode": "direct",
+        "target_contribution_margin": "0.2"
+      },
+      "context": {
+        "market": "US",
+        "eu_member_state": null,
+        "import_vat_recoverable": null,
+        "baseline_as_of": "2026-11-16",
+        "scenario_as_of": "2026-11-16",
+        "include_announced": false,
+        "baseline_monthly_volume": null,
+        "adjustments": {
+          "duty_rate": "0.2",
+          "first_mile": null,
+          "last_mile": null
+        }
+      },
+      "baseline": {
+        "mode": null,
+        "status": "COMPUTED",
+        "tax": {
+          "status": "COMPUTED",
+          "tax_items": [
+            {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "contribution_cost": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "taxable_value": null,
+              "rate": null,
+              "formula": "fixed_amount",
+              "policy_id": "demo-us-effective",
+              "policy_status": "EFFECTIVE",
+              "policy_version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "rate_is_hypothetical": false
+            },
+            {
+              "fee_type": "AD_VALOREM_DUTY",
+              "amount": {
+                "amount": "5.00",
+                "currency": "USD"
+              },
+              "contribution_cost": {
+                "amount": "5.00",
+                "currency": "USD"
+              },
+              "taxable_value": {
+                "amount": "50.00",
+                "currency": "USD"
+              },
+              "rate": "0.10",
+              "formula": "taxable_value * rate",
+              "policy_id": "demo-us-effective",
+              "policy_status": "EFFECTIVE",
+              "policy_version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "rate_is_hypothetical": false
+            }
+          ],
+          "reason": null,
+          "conflicting_rules": [],
+          "matched_rules": [
+            {
+              "policy": {
+                "policy_id": "demo-us-effective",
+                "market": "US",
+                "status": "EFFECTIVE",
+                "effective_from": "2026-11-01",
+                "effective_to": "2026-11-30",
+                "version": "2026.11",
+                "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+                "rules": [
+                  {
+                    "fee_type": "FIXED_PARCEL_FEE",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": null,
+                    "fixed_amount": {
+                      "amount": "3.50",
+                      "currency": "USD"
+                    },
+                    "min_value": null,
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  },
+                  {
+                    "fee_type": "AD_VALOREM_DUTY",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": "0.10",
+                    "fixed_amount": null,
+                    "min_value": "10.00",
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  }
+                ]
+              },
+              "rule": {
+                "fee_type": "FIXED_PARCEL_FEE",
+                "origin": "CN",
+                "hs_prefix": "854442",
+                "rate": null,
+                "fixed_amount": {
+                  "amount": "3.50",
+                  "currency": "USD"
+                },
+                "min_value": null,
+                "max_value": "150.00",
+                "value_currency": "USD",
+                "eu_member_state": null,
+                "vat_base": null
+              }
+            },
+            {
+              "policy": {
+                "policy_id": "demo-us-effective",
+                "market": "US",
+                "status": "EFFECTIVE",
+                "effective_from": "2026-11-01",
+                "effective_to": "2026-11-30",
+                "version": "2026.11",
+                "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+                "rules": [
+                  {
+                    "fee_type": "FIXED_PARCEL_FEE",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": null,
+                    "fixed_amount": {
+                      "amount": "3.50",
+                      "currency": "USD"
+                    },
+                    "min_value": null,
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  },
+                  {
+                    "fee_type": "AD_VALOREM_DUTY",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": "0.10",
+                    "fixed_amount": null,
+                    "min_value": "10.00",
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  }
+                ]
+              },
+              "rule": {
+                "fee_type": "AD_VALOREM_DUTY",
+                "origin": "CN",
+                "hs_prefix": "854442",
+                "rate": "0.10",
+                "fixed_amount": null,
+                "min_value": "10.00",
+                "max_value": "150.00",
+                "value_currency": "USD",
+                "eu_member_state": null,
+                "vat_base": null
+              }
+            }
+          ],
+          "blocking_rules": []
+        },
+        "profit": {
+          "status": "COMPUTED",
+          "tax_items": [
+            {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "taxable_value": null
+            },
+            {
+              "fee_type": "AD_VALOREM_DUTY",
+              "amount": {
+                "amount": "5.00",
+                "currency": "USD"
+              },
+              "taxable_value": {
+                "amount": "50.00",
+                "currency": "USD"
+              }
+            }
+          ],
+          "revenue": {
+            "amount": "100.00",
+            "currency": "USD"
+          },
+          "controllable_costs": {
+            "purchase_cost": {
+              "amount": "20.00",
+              "currency": "USD"
+            },
+            "packaging": {
+              "amount": "2.00",
+              "currency": "USD"
+            },
+            "first_mile": {
+              "amount": "3.00",
+              "currency": "USD"
+            },
+            "last_mile": {
+              "amount": "4.00",
+              "currency": "USD"
+            },
+            "platform_fee": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "advertising_fee": {
+              "amount": "5.00",
+              "currency": "USD"
+            },
+            "return_loss": {
+              "amount": "2.00",
+              "currency": "USD"
+            }
+          },
+          "total_variable_cost": {
+            "amount": "54.50",
+            "currency": "USD"
+          },
+          "contribution_profit": {
+            "amount": "45.50",
+            "currency": "USD"
+          },
+          "contribution_margin": "0.455",
+          "break_even_price": {
+            "amount": "45.18",
+            "currency": "USD"
+          },
+          "target_price": {
+            "amount": "59.53",
+            "currency": "USD"
+          },
+          "assumptions": [
+            "售价按扣除代收销售税后的单件销售收入填报；系统不自动拆税。",
+            "所有金额使用商品币种；没有自动汇率换算。采购、包装、物流与税费应分别填报，避免重复计入。",
+            "退货损失率是按销售收入估算的预期损失比例，不是退货发生率。",
+            "固定包裹费按一个测算单件承担一次费用计入；可抵扣进口 VAT 不计入贡献成本，但不代表无需支付。",
+            "当前模型未纳入：企业固定经营费用、所得税、融资与汇兑成本、VAT 回收期和部分抵扣、包裹分摊及销量变化。",
+            "Platform, advertising and return-loss rates apply to the unit sale price.",
+            "Price projections hold supplied tax amounts constant and round percentage fees to cents."
+          ],
+          "reason": null,
+          "break_even_price_reason": null,
+          "target_price_reason": null
+        },
+        "reason": null,
+        "monthly_contribution_at_reference_volume": null,
+        "max_sales_volume_decline": null,
+        "unrecovered_unit_contribution": null,
+        "sales_volume_decline_reason": null,
+        "changes": null
+      },
+      "constraints": {
+        "max_price_increase": "0.1",
+        "min_contribution_margin": null,
+        "estimates": {}
+      },
+      "feasibility": "feasible",
+      "evidence_status": "hypothetical_inputs",
+      "risk_notes": [
+        "Demand may change at the price required to meet the target margin.",
+        "Validate hypothetical scenario inputs before implementation."
+      ],
+      "reasons": [],
+      "price_increase": "-0.3253",
+      "implementation_cost": null,
+      "response_days": null
+    },
+    {
+      "kind": "preserve_contribution",
+      "result": {
+        "mode": null,
+        "status": "COMPUTED",
+        "tax": {
+          "status": "COMPUTED",
+          "tax_items": [
+            {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "contribution_cost": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "taxable_value": null,
+              "rate": null,
+              "formula": "fixed_amount",
+              "policy_id": "demo-us-effective",
+              "policy_status": "EFFECTIVE",
+              "policy_version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "rate_is_hypothetical": false
+            },
+            {
+              "fee_type": "AD_VALOREM_DUTY",
+              "amount": {
+                "amount": "10.00",
+                "currency": "USD"
+              },
+              "contribution_cost": {
+                "amount": "10.00",
+                "currency": "USD"
+              },
+              "taxable_value": {
+                "amount": "50.00",
+                "currency": "USD"
+              },
+              "rate": "0.2",
+              "formula": "taxable_value * hypothetical_duty_rate",
+              "policy_id": "demo-us-effective",
+              "policy_status": "EFFECTIVE",
+              "policy_version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "rate_is_hypothetical": true
+            }
+          ],
+          "reason": null,
+          "conflicting_rules": [],
+          "matched_rules": [
+            {
+              "policy": {
+                "policy_id": "demo-us-effective",
+                "market": "US",
+                "status": "EFFECTIVE",
+                "effective_from": "2026-11-01",
+                "effective_to": "2026-11-30",
+                "version": "2026.11",
+                "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+                "rules": [
+                  {
+                    "fee_type": "FIXED_PARCEL_FEE",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": null,
+                    "fixed_amount": {
+                      "amount": "3.50",
+                      "currency": "USD"
+                    },
+                    "min_value": null,
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  },
+                  {
+                    "fee_type": "AD_VALOREM_DUTY",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": "0.10",
+                    "fixed_amount": null,
+                    "min_value": "10.00",
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  }
+                ]
+              },
+              "rule": {
+                "fee_type": "FIXED_PARCEL_FEE",
+                "origin": "CN",
+                "hs_prefix": "854442",
+                "rate": null,
+                "fixed_amount": {
+                  "amount": "3.50",
+                  "currency": "USD"
+                },
+                "min_value": null,
+                "max_value": "150.00",
+                "value_currency": "USD",
+                "eu_member_state": null,
+                "vat_base": null
+              }
+            },
+            {
+              "policy": {
+                "policy_id": "demo-us-effective",
+                "market": "US",
+                "status": "EFFECTIVE",
+                "effective_from": "2026-11-01",
+                "effective_to": "2026-11-30",
+                "version": "2026.11",
+                "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+                "rules": [
+                  {
+                    "fee_type": "FIXED_PARCEL_FEE",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": null,
+                    "fixed_amount": {
+                      "amount": "3.50",
+                      "currency": "USD"
+                    },
+                    "min_value": null,
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  },
+                  {
+                    "fee_type": "AD_VALOREM_DUTY",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": "0.10",
+                    "fixed_amount": null,
+                    "min_value": "10.00",
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  }
+                ]
+              },
+              "rule": {
+                "fee_type": "AD_VALOREM_DUTY",
+                "origin": "CN",
+                "hs_prefix": "854442",
+                "rate": "0.10",
+                "fixed_amount": null,
+                "min_value": "10.00",
+                "max_value": "150.00",
+                "value_currency": "USD",
+                "eu_member_state": null,
+                "vat_base": null
+              }
+            }
+          ],
+          "blocking_rules": []
+        },
+        "profit": {
+          "status": "COMPUTED",
+          "tax_items": [
+            {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "taxable_value": null
+            },
+            {
+              "fee_type": "AD_VALOREM_DUTY",
+              "amount": {
+                "amount": "10.00",
+                "currency": "USD"
+              },
+              "taxable_value": {
+                "amount": "50.00",
+                "currency": "USD"
+              }
+            }
+          ],
+          "revenue": {
+            "amount": "106.02",
+            "currency": "USD"
+          },
+          "controllable_costs": {
+            "purchase_cost": {
+              "amount": "20.00",
+              "currency": "USD"
+            },
+            "packaging": {
+              "amount": "2.00",
+              "currency": "USD"
+            },
+            "first_mile": {
+              "amount": "3.00",
+              "currency": "USD"
+            },
+            "last_mile": {
+              "amount": "4.00",
+              "currency": "USD"
+            },
+            "platform_fee": {
+              "amount": "10.60",
+              "currency": "USD"
+            },
+            "advertising_fee": {
+              "amount": "5.30",
+              "currency": "USD"
+            },
+            "return_loss": {
+              "amount": "2.12",
+              "currency": "USD"
+            }
+          },
+          "total_variable_cost": {
+            "amount": "60.52",
+            "currency": "USD"
+          },
+          "contribution_profit": {
+            "amount": "45.50",
+            "currency": "USD"
+          },
+          "contribution_margin": "0.4291643086210149028485191473",
+          "break_even_price": {
+            "amount": "51.20",
+            "currency": "USD"
+          },
+          "target_price": {
+            "amount": "67.47",
+            "currency": "USD"
+          },
+          "assumptions": [
+            "售价按扣除代收销售税后的单件销售收入填报；系统不自动拆税。",
+            "所有金额使用商品币种；没有自动汇率换算。采购、包装、物流与税费应分别填报，避免重复计入。",
+            "退货损失率是按销售收入估算的预期损失比例，不是退货发生率。",
+            "固定包裹费按一个测算单件承担一次费用计入；可抵扣进口 VAT 不计入贡献成本，但不代表无需支付。",
+            "当前模型未纳入：企业固定经营费用、所得税、融资与汇兑成本、VAT 回收期和部分抵扣、包裹分摊及销量变化。",
+            "Platform, advertising and return-loss rates apply to the unit sale price.",
+            "Price projections hold supplied tax amounts constant and round percentage fees to cents."
+          ],
+          "reason": null,
+          "break_even_price_reason": null,
+          "target_price_reason": null
+        },
+        "reason": null,
+        "monthly_contribution_at_reference_volume": null,
+        "max_sales_volume_decline": "0",
+        "unrecovered_unit_contribution": {
+          "amount": "0.00",
+          "currency": "USD"
+        },
+        "sales_volume_decline_reason": null,
+        "changes": {
+          "original_price": {
+            "amount": "100.00",
+            "currency": "USD"
+          },
+          "additional_tax": {
+            "amount": "5.00",
+            "currency": "USD"
+          },
+          "price_adjustment": {
+            "amount": "6.02",
+            "currency": "USD"
+          },
+          "adjusted_price": {
+            "amount": "106.02",
+            "currency": "USD"
+          },
+          "original_contribution": {
+            "amount": "45.50",
+            "currency": "USD"
+          },
+          "adjusted_contribution": {
+            "amount": "45.50",
+            "currency": "USD"
+          },
+          "contribution_change": {
+            "amount": "0.00",
+            "currency": "USD"
+          },
+          "contribution_change_rate": "0",
+          "contribution_change_reason": null
+        }
+      },
+      "product": {
+        "market": "US",
+        "eu_member_state": null,
+        "import_vat_recoverable": null,
+        "sku": "DEMO-US",
+        "description": "Synthetic USB charging cable",
+        "hs_code_candidate": "854442",
+        "origin": "CN",
+        "currency": "USD",
+        "sale_price": "100.00",
+        "taxable_value": {
+          "amount": "50.00",
+          "currency": "USD"
+        },
+        "purchase_cost": "20.00",
+        "packaging": "2.00",
+        "first_mile": "3.00",
+        "last_mile": "4.00",
+        "platform_fee_rate": "0.1",
+        "ad_fee_rate": "0.05",
+        "return_loss_rate": "0.02",
+        "fulfillment_mode": "direct",
+        "target_contribution_margin": "0.2"
+      },
+      "context": {
+        "market": "US",
+        "eu_member_state": null,
+        "import_vat_recoverable": null,
+        "baseline_as_of": "2026-11-16",
+        "scenario_as_of": "2026-11-16",
+        "include_announced": false,
+        "baseline_monthly_volume": null,
+        "adjustments": {
+          "duty_rate": "0.2",
+          "first_mile": null,
+          "last_mile": null
+        }
+      },
+      "baseline": {
+        "mode": null,
+        "status": "COMPUTED",
+        "tax": {
+          "status": "COMPUTED",
+          "tax_items": [
+            {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "contribution_cost": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "taxable_value": null,
+              "rate": null,
+              "formula": "fixed_amount",
+              "policy_id": "demo-us-effective",
+              "policy_status": "EFFECTIVE",
+              "policy_version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "rate_is_hypothetical": false
+            },
+            {
+              "fee_type": "AD_VALOREM_DUTY",
+              "amount": {
+                "amount": "5.00",
+                "currency": "USD"
+              },
+              "contribution_cost": {
+                "amount": "5.00",
+                "currency": "USD"
+              },
+              "taxable_value": {
+                "amount": "50.00",
+                "currency": "USD"
+              },
+              "rate": "0.10",
+              "formula": "taxable_value * rate",
+              "policy_id": "demo-us-effective",
+              "policy_status": "EFFECTIVE",
+              "policy_version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "rate_is_hypothetical": false
+            }
+          ],
+          "reason": null,
+          "conflicting_rules": [],
+          "matched_rules": [
+            {
+              "policy": {
+                "policy_id": "demo-us-effective",
+                "market": "US",
+                "status": "EFFECTIVE",
+                "effective_from": "2026-11-01",
+                "effective_to": "2026-11-30",
+                "version": "2026.11",
+                "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+                "rules": [
+                  {
+                    "fee_type": "FIXED_PARCEL_FEE",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": null,
+                    "fixed_amount": {
+                      "amount": "3.50",
+                      "currency": "USD"
+                    },
+                    "min_value": null,
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  },
+                  {
+                    "fee_type": "AD_VALOREM_DUTY",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": "0.10",
+                    "fixed_amount": null,
+                    "min_value": "10.00",
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  }
+                ]
+              },
+              "rule": {
+                "fee_type": "FIXED_PARCEL_FEE",
+                "origin": "CN",
+                "hs_prefix": "854442",
+                "rate": null,
+                "fixed_amount": {
+                  "amount": "3.50",
+                  "currency": "USD"
+                },
+                "min_value": null,
+                "max_value": "150.00",
+                "value_currency": "USD",
+                "eu_member_state": null,
+                "vat_base": null
+              }
+            },
+            {
+              "policy": {
+                "policy_id": "demo-us-effective",
+                "market": "US",
+                "status": "EFFECTIVE",
+                "effective_from": "2026-11-01",
+                "effective_to": "2026-11-30",
+                "version": "2026.11",
+                "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+                "rules": [
+                  {
+                    "fee_type": "FIXED_PARCEL_FEE",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": null,
+                    "fixed_amount": {
+                      "amount": "3.50",
+                      "currency": "USD"
+                    },
+                    "min_value": null,
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  },
+                  {
+                    "fee_type": "AD_VALOREM_DUTY",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": "0.10",
+                    "fixed_amount": null,
+                    "min_value": "10.00",
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  }
+                ]
+              },
+              "rule": {
+                "fee_type": "AD_VALOREM_DUTY",
+                "origin": "CN",
+                "hs_prefix": "854442",
+                "rate": "0.10",
+                "fixed_amount": null,
+                "min_value": "10.00",
+                "max_value": "150.00",
+                "value_currency": "USD",
+                "eu_member_state": null,
+                "vat_base": null
+              }
+            }
+          ],
+          "blocking_rules": []
+        },
+        "profit": {
+          "status": "COMPUTED",
+          "tax_items": [
+            {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "taxable_value": null
+            },
+            {
+              "fee_type": "AD_VALOREM_DUTY",
+              "amount": {
+                "amount": "5.00",
+                "currency": "USD"
+              },
+              "taxable_value": {
+                "amount": "50.00",
+                "currency": "USD"
+              }
+            }
+          ],
+          "revenue": {
+            "amount": "100.00",
+            "currency": "USD"
+          },
+          "controllable_costs": {
+            "purchase_cost": {
+              "amount": "20.00",
+              "currency": "USD"
+            },
+            "packaging": {
+              "amount": "2.00",
+              "currency": "USD"
+            },
+            "first_mile": {
+              "amount": "3.00",
+              "currency": "USD"
+            },
+            "last_mile": {
+              "amount": "4.00",
+              "currency": "USD"
+            },
+            "platform_fee": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "advertising_fee": {
+              "amount": "5.00",
+              "currency": "USD"
+            },
+            "return_loss": {
+              "amount": "2.00",
+              "currency": "USD"
+            }
+          },
+          "total_variable_cost": {
+            "amount": "54.50",
+            "currency": "USD"
+          },
+          "contribution_profit": {
+            "amount": "45.50",
+            "currency": "USD"
+          },
+          "contribution_margin": "0.455",
+          "break_even_price": {
+            "amount": "45.18",
+            "currency": "USD"
+          },
+          "target_price": {
+            "amount": "59.53",
+            "currency": "USD"
+          },
+          "assumptions": [
+            "售价按扣除代收销售税后的单件销售收入填报；系统不自动拆税。",
+            "所有金额使用商品币种；没有自动汇率换算。采购、包装、物流与税费应分别填报，避免重复计入。",
+            "退货损失率是按销售收入估算的预期损失比例，不是退货发生率。",
+            "固定包裹费按一个测算单件承担一次费用计入；可抵扣进口 VAT 不计入贡献成本，但不代表无需支付。",
+            "当前模型未纳入：企业固定经营费用、所得税、融资与汇兑成本、VAT 回收期和部分抵扣、包裹分摊及销量变化。",
+            "Platform, advertising and return-loss rates apply to the unit sale price.",
+            "Price projections hold supplied tax amounts constant and round percentage fees to cents."
+          ],
+          "reason": null,
+          "break_even_price_reason": null,
+          "target_price_reason": null
+        },
+        "reason": null,
+        "monthly_contribution_at_reference_volume": null,
+        "max_sales_volume_decline": null,
+        "unrecovered_unit_contribution": null,
+        "sales_volume_decline_reason": null,
+        "changes": null
+      },
+      "constraints": {
+        "max_price_increase": "0.1",
+        "min_contribution_margin": null,
+        "estimates": {}
+      },
+      "feasibility": "feasible",
+      "evidence_status": "hypothetical_inputs",
+      "risk_notes": [
+        "该价格仅表示在当前模型假设下维持原单件贡献利润所需的售价。",
+        "Validate hypothetical scenario inputs before implementation."
+      ],
+      "reasons": [],
+      "price_increase": "0.0602",
+      "implementation_cost": null,
+      "response_days": null
+    },
+    {
+      "kind": "market_migration",
+      "result": null,
+      "product": {
+        "market": "US",
+        "eu_member_state": null,
+        "import_vat_recoverable": null,
+        "sku": "DEMO-US",
+        "description": "Synthetic USB charging cable",
+        "hs_code_candidate": "854442",
+        "origin": "CN",
+        "currency": "USD",
+        "sale_price": "100.00",
+        "taxable_value": {
+          "amount": "50.00",
+          "currency": "USD"
+        },
+        "purchase_cost": "20.00",
+        "packaging": "2.00",
+        "first_mile": "3.00",
+        "last_mile": "4.00",
+        "platform_fee_rate": "0.1",
+        "ad_fee_rate": "0.05",
+        "return_loss_rate": "0.02",
+        "fulfillment_mode": "direct",
+        "target_contribution_margin": "0.2"
+      },
+      "context": {
+        "market": "US",
+        "eu_member_state": null,
+        "import_vat_recoverable": null,
+        "baseline_as_of": "2026-11-16",
+        "scenario_as_of": "2026-11-16",
+        "include_announced": false,
+        "baseline_monthly_volume": null,
+        "adjustments": {
+          "duty_rate": "0.2",
+          "first_mile": null,
+          "last_mile": null
+        }
+      },
+      "baseline": {
+        "mode": null,
+        "status": "COMPUTED",
+        "tax": {
+          "status": "COMPUTED",
+          "tax_items": [
+            {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "contribution_cost": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "taxable_value": null,
+              "rate": null,
+              "formula": "fixed_amount",
+              "policy_id": "demo-us-effective",
+              "policy_status": "EFFECTIVE",
+              "policy_version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "rate_is_hypothetical": false
+            },
+            {
+              "fee_type": "AD_VALOREM_DUTY",
+              "amount": {
+                "amount": "5.00",
+                "currency": "USD"
+              },
+              "contribution_cost": {
+                "amount": "5.00",
+                "currency": "USD"
+              },
+              "taxable_value": {
+                "amount": "50.00",
+                "currency": "USD"
+              },
+              "rate": "0.10",
+              "formula": "taxable_value * rate",
+              "policy_id": "demo-us-effective",
+              "policy_status": "EFFECTIVE",
+              "policy_version": "2026.11",
+              "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+              "effective_from": "2026-11-01",
+              "effective_to": "2026-11-30",
+              "rate_is_hypothetical": false
+            }
+          ],
+          "reason": null,
+          "conflicting_rules": [],
+          "matched_rules": [
+            {
+              "policy": {
+                "policy_id": "demo-us-effective",
+                "market": "US",
+                "status": "EFFECTIVE",
+                "effective_from": "2026-11-01",
+                "effective_to": "2026-11-30",
+                "version": "2026.11",
+                "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+                "rules": [
+                  {
+                    "fee_type": "FIXED_PARCEL_FEE",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": null,
+                    "fixed_amount": {
+                      "amount": "3.50",
+                      "currency": "USD"
+                    },
+                    "min_value": null,
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  },
+                  {
+                    "fee_type": "AD_VALOREM_DUTY",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": "0.10",
+                    "fixed_amount": null,
+                    "min_value": "10.00",
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  }
+                ]
+              },
+              "rule": {
+                "fee_type": "FIXED_PARCEL_FEE",
+                "origin": "CN",
+                "hs_prefix": "854442",
+                "rate": null,
+                "fixed_amount": {
+                  "amount": "3.50",
+                  "currency": "USD"
+                },
+                "min_value": null,
+                "max_value": "150.00",
+                "value_currency": "USD",
+                "eu_member_state": null,
+                "vat_base": null
+              }
+            },
+            {
+              "policy": {
+                "policy_id": "demo-us-effective",
+                "market": "US",
+                "status": "EFFECTIVE",
+                "effective_from": "2026-11-01",
+                "effective_to": "2026-11-30",
+                "version": "2026.11",
+                "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+                "rules": [
+                  {
+                    "fee_type": "FIXED_PARCEL_FEE",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": null,
+                    "fixed_amount": {
+                      "amount": "3.50",
+                      "currency": "USD"
+                    },
+                    "min_value": null,
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  },
+                  {
+                    "fee_type": "AD_VALOREM_DUTY",
+                    "origin": "CN",
+                    "hs_prefix": "854442",
+                    "rate": "0.10",
+                    "fixed_amount": null,
+                    "min_value": "10.00",
+                    "max_value": "150.00",
+                    "value_currency": "USD",
+                    "eu_member_state": null,
+                    "vat_base": null
+                  }
+                ]
+              },
+              "rule": {
+                "fee_type": "AD_VALOREM_DUTY",
+                "origin": "CN",
+                "hs_prefix": "854442",
+                "rate": "0.10",
+                "fixed_amount": null,
+                "min_value": "10.00",
+                "max_value": "150.00",
+                "value_currency": "USD",
+                "eu_member_state": null,
+                "vat_base": null
+              }
+            }
+          ],
+          "blocking_rules": []
+        },
+        "profit": {
+          "status": "COMPUTED",
+          "tax_items": [
+            {
+              "fee_type": "FIXED_PARCEL_FEE",
+              "amount": {
+                "amount": "3.50",
+                "currency": "USD"
+              },
+              "taxable_value": null
+            },
+            {
+              "fee_type": "AD_VALOREM_DUTY",
+              "amount": {
+                "amount": "5.00",
+                "currency": "USD"
+              },
+              "taxable_value": {
+                "amount": "50.00",
+                "currency": "USD"
+              }
+            }
+          ],
+          "revenue": {
+            "amount": "100.00",
+            "currency": "USD"
+          },
+          "controllable_costs": {
+            "purchase_cost": {
+              "amount": "20.00",
+              "currency": "USD"
+            },
+            "packaging": {
+              "amount": "2.00",
+              "currency": "USD"
+            },
+            "first_mile": {
+              "amount": "3.00",
+              "currency": "USD"
+            },
+            "last_mile": {
+              "amount": "4.00",
+              "currency": "USD"
+            },
+            "platform_fee": {
+              "amount": "10.00",
+              "currency": "USD"
+            },
+            "advertising_fee": {
+              "amount": "5.00",
+              "currency": "USD"
+            },
+            "return_loss": {
+              "amount": "2.00",
+              "currency": "USD"
+            }
+          },
+          "total_variable_cost": {
+            "amount": "54.50",
+            "currency": "USD"
+          },
+          "contribution_profit": {
+            "amount": "45.50",
+            "currency": "USD"
+          },
+          "contribution_margin": "0.455",
+          "break_even_price": {
+            "amount": "45.18",
+            "currency": "USD"
+          },
+          "target_price": {
+            "amount": "59.53",
+            "currency": "USD"
+          },
+          "assumptions": [
+            "售价按扣除代收销售税后的单件销售收入填报；系统不自动拆税。",
+            "所有金额使用商品币种；没有自动汇率换算。采购、包装、物流与税费应分别填报，避免重复计入。",
+            "退货损失率是按销售收入估算的预期损失比例，不是退货发生率。",
+            "固定包裹费按一个测算单件承担一次费用计入；可抵扣进口 VAT 不计入贡献成本，但不代表无需支付。",
+            "当前模型未纳入：企业固定经营费用、所得税、融资与汇兑成本、VAT 回收期和部分抵扣、包裹分摊及销量变化。",
+            "Platform, advertising and return-loss rates apply to the unit sale price.",
+            "Price projections hold supplied tax amounts constant and round percentage fees to cents."
+          ],
+          "reason": null,
+          "break_even_price_reason": null,
+          "target_price_reason": null
+        },
+        "reason": null,
+        "monthly_contribution_at_reference_volume": null,
+        "max_sales_volume_decline": null,
+        "unrecovered_unit_contribution": null,
+        "sales_volume_decline_reason": null,
+        "changes": null
+      },
+      "constraints": {
+        "max_price_increase": "0.1",
+        "min_contribution_margin": null,
+        "estimates": {}
+      },
+      "feasibility": "requires_market_validation",
+      "evidence_status": "requires_market_validation",
+      "risk_notes": [
+        "Destination demand, tax treatment, and fulfillment costs need validation."
+      ],
+      "reasons": [],
+      "price_increase": null,
+      "implementation_cost": null,
+      "response_days": null
+    }
+  ],
+  "review": {
+    "reasons": [],
+    "evidence_status": null,
+    "findings": []
+  },
+  "disclaimer": "Decision support only. Seek qualified customs, tax, legal and accounting review before acting. Confirm tariff classification, transaction terms and applicability with official authorities."
+}

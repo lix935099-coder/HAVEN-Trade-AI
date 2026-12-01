@@ -1,0 +1,32 @@
+[
+  {
+    "assertion_id": "test-us-bag-no-import-vat",
+    "fee_type": "IMPORT_VAT",
+    "market": "US",
+    "origin": "CN",
+    "hs_prefix": "420292",
+    "status": "NOT_APPLICABLE_CONFIRMED",
+    "policy_version": "test-coverage.v1",
+    "basis": "独立测试场景人工定义：该CN原产420292美国直邮样例不适用进口VAT；不是实际税务判断。",
+    "source_url": "https://example.invalid/test/coverage/us-bag-no-import-vat",
+    "source_authority": "Synthetic fixture",
+    "source_kind": "simulated",
+    "effective_from": "2026-10-01",
+    "effective_to": "2027-12-31"
+  },
+  {
+    "assertion_id": "test-us-december-no-fixed-fee",
+    "fee_type": "FIXED_PARCEL_FEE",
+    "market": "US",
+    "origin": "CN",
+    "hs_prefix": "420292",
+    "status": "NOT_APPLICABLE_CONFIRMED",
+    "policy_version": "test-coverage.v1",
+    "basis": "独立测试场景明确约定：2026年12月美国直邮样例不适用固定包裹费。",
+    "source_url": "https://example.invalid/test/coverage/us-december-fixed-fee",
+    "source_authority": "Synthetic fixture",
+    "source_kind": "simulated",
+    "effective_from": "2026-12-01",
+    "effective_to": "2026-12-31"
+  }
+]

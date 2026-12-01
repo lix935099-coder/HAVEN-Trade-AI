@@ -1,0 +1,418 @@
+{
+  "dataset": "simulated",
+  "dataset_version": "haven-demo.v1",
+  "description": "Synthetic policy records and fixed provider-output replay with one intentional field error. All sources use the reserved .invalid domain and are non-official. Dates and rates are fictional test inputs.",
+  "policies": [
+    {
+      "policy_id": "demo-us-effective",
+      "market": "US",
+      "status": "EFFECTIVE",
+      "effective_from": "2026-11-01",
+      "effective_to": "2026-11-30",
+      "version": "2026.11",
+      "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+      "source_authority": "Synthetic fixture",
+      "freeze_date": "2026-11-16",
+      "rules": [
+        {
+          "fee_type": "FIXED_PARCEL_FEE",
+          "fixed_amount": {
+            "amount": "3.50",
+            "currency": "USD"
+          },
+          "origin": "CN",
+          "hs_prefix": "854442",
+          "max_value": "150.00",
+          "value_currency": "USD"
+        },
+        {
+          "fee_type": "AD_VALOREM_DUTY",
+          "rate": "0.10",
+          "origin": "CN",
+          "hs_prefix": "854442",
+          "max_value": "150.00",
+          "value_currency": "USD",
+          "min_value": "10.00"
+        }
+      ]
+    },
+    {
+      "policy_id": "demo-us-announced",
+      "market": "US",
+      "status": "ANNOUNCED",
+      "effective_from": "2026-12-01",
+      "version": "2026.12",
+      "source_url": "https://example.invalid/haven-demo/demo-us-announced",
+      "source_authority": "Synthetic fixture",
+      "freeze_date": "2026-11-16",
+      "rules": [
+        {
+          "fee_type": "AD_VALOREM_DUTY",
+          "rate": "0.20",
+          "origin": "CN",
+          "hs_prefix": "854442",
+          "max_value": "150.00",
+          "value_currency": "USD"
+        }
+      ]
+    },
+    {
+      "policy_id": "demo-us-draft",
+      "market": "US",
+      "status": "DRAFT",
+      "effective_from": "2026-11-01",
+      "version": "draft-1",
+      "source_url": "https://example.invalid/haven-demo/demo-us-draft",
+      "source_authority": "Synthetic fixture",
+      "freeze_date": "2026-11-16",
+      "rules": [
+        {
+          "fee_type": "AD_VALOREM_DUTY",
+          "rate": "0.90",
+          "origin": "CN",
+          "hs_prefix": "854442",
+          "max_value": "150.00",
+          "value_currency": "USD"
+        }
+      ]
+    },
+    {
+      "policy_id": "demo-us-expired-window",
+      "market": "US",
+      "status": "EFFECTIVE",
+      "effective_from": "2026-10-01",
+      "effective_to": "2026-10-31",
+      "version": "2026.10",
+      "source_url": "https://example.invalid/haven-demo/demo-us-expired-window",
+      "source_authority": "Synthetic fixture",
+      "freeze_date": "2026-11-16",
+      "rules": [
+        {
+          "fee_type": "AD_VALOREM_DUTY",
+          "rate": "0.85",
+          "origin": "CN",
+          "hs_prefix": "854442",
+          "max_value": "150.00",
+          "value_currency": "USD"
+        }
+      ]
+    },
+    {
+      "policy_id": "demo-eu-common",
+      "market": "EU",
+      "status": "EFFECTIVE",
+      "effective_from": "2026-11-01",
+      "version": "1",
+      "source_url": "https://example.invalid/haven-demo/demo-eu-common",
+      "source_authority": "Synthetic fixture",
+      "freeze_date": "2026-11-16",
+      "rules": [
+        {
+          "fee_type": "FIXED_PARCEL_FEE",
+          "fixed_amount": {
+            "amount": "2.00",
+            "currency": "EUR"
+          },
+          "origin": "CN",
+          "hs_prefix": "854442"
+        },
+        {
+          "fee_type": "AD_VALOREM_DUTY",
+          "rate": "0.10",
+          "origin": "CN",
+          "hs_prefix": "854442"
+        }
+      ]
+    },
+    {
+      "policy_id": "demo-de-vat",
+      "market": "EU",
+      "status": "EFFECTIVE",
+      "effective_from": "2026-11-01",
+      "version": "2",
+      "source_url": "https://example.invalid/haven-demo/demo-de-vat",
+      "source_authority": "Synthetic fixture",
+      "freeze_date": "2026-11-16",
+      "rules": [
+        {
+          "fee_type": "IMPORT_VAT",
+          "eu_member_state": "DE",
+          "origin": "CN",
+          "hs_prefix": "854442",
+          "rate": "0.19",
+          "vat_base": [
+            "CUSTOMS_VALUE",
+            "AD_VALOREM_DUTY",
+            "FIXED_PARCEL_FEE"
+          ]
+        }
+      ]
+    }
+  ],
+  "provider_replay": {
+    "candidates": [
+      {
+        "policy_id": "demo-us-effective",
+        "market": "US",
+        "status": "EFFECTIVE",
+        "effective_from": "2026-11-01",
+        "effective_to": "2026-11-30",
+        "version": "2026.11",
+        "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+        "source_authority": "Synthetic fixture",
+        "rules": [
+          {
+            "fee_type": "FIXED_PARCEL_FEE",
+            "fixed_amount": {
+              "amount": "3.50",
+              "currency": "USD"
+            },
+            "origin": "CN",
+            "hs_prefix": "854442",
+            "max_value": "150.00",
+            "value_currency": "USD"
+          },
+          {
+            "fee_type": "AD_VALOREM_DUTY",
+            "rate": "0.10",
+            "origin": "CN",
+            "hs_prefix": "854442",
+            "max_value": "150.00",
+            "value_currency": "USD",
+            "min_value": "10.00"
+          }
+        ]
+      },
+      {
+        "policy_id": "demo-us-announced",
+        "market": "US",
+        "status": "ANNOUNCED",
+        "effective_from": "2026-12-01",
+        "version": "2026.12",
+        "source_url": "https://example.invalid/haven-demo/demo-us-announced",
+        "source_authority": "Synthetic fixture",
+        "rules": [
+          {
+            "fee_type": "AD_VALOREM_DUTY",
+            "rate": "0.21",
+            "origin": "CN",
+            "hs_prefix": "854442",
+            "max_value": "150.00",
+            "value_currency": "USD"
+          }
+        ]
+      },
+      {
+        "policy_id": "demo-us-draft",
+        "market": "US",
+        "status": "DRAFT",
+        "effective_from": "2026-11-01",
+        "version": "draft-1",
+        "source_url": "https://example.invalid/haven-demo/demo-us-draft",
+        "source_authority": "Synthetic fixture",
+        "rules": [
+          {
+            "fee_type": "AD_VALOREM_DUTY",
+            "rate": "0.90",
+            "origin": "CN",
+            "hs_prefix": "854442",
+            "max_value": "150.00",
+            "value_currency": "USD"
+          }
+        ]
+      },
+      {
+        "policy_id": "demo-us-expired-window",
+        "market": "US",
+        "status": "EFFECTIVE",
+        "effective_from": "2026-10-01",
+        "effective_to": "2026-10-31",
+        "version": "2026.10",
+        "source_url": "https://example.invalid/haven-demo/demo-us-expired-window",
+        "source_authority": "Synthetic fixture",
+        "rules": [
+          {
+            "fee_type": "AD_VALOREM_DUTY",
+            "rate": "0.85",
+            "origin": "CN",
+            "hs_prefix": "854442",
+            "max_value": "150.00",
+            "value_currency": "USD"
+          }
+        ]
+      },
+      {
+        "policy_id": "demo-eu-common",
+        "market": "EU",
+        "status": "EFFECTIVE",
+        "effective_from": "2026-11-01",
+        "version": "1",
+        "source_url": "https://example.invalid/haven-demo/demo-eu-common",
+        "source_authority": "Synthetic fixture",
+        "rules": [
+          {
+            "fee_type": "FIXED_PARCEL_FEE",
+            "fixed_amount": {
+              "amount": "2.00",
+              "currency": "EUR"
+            },
+            "origin": "CN",
+            "hs_prefix": "854442"
+          },
+          {
+            "fee_type": "AD_VALOREM_DUTY",
+            "rate": "0.10",
+            "origin": "CN",
+            "hs_prefix": "854442"
+          }
+        ]
+      },
+      {
+        "policy_id": "demo-de-vat",
+        "market": "EU",
+        "status": "EFFECTIVE",
+        "effective_from": "2026-11-01",
+        "version": "2",
+        "source_url": "https://example.invalid/haven-demo/demo-de-vat",
+        "source_authority": "Synthetic fixture",
+        "rules": [
+          {
+            "fee_type": "IMPORT_VAT",
+            "eu_member_state": "DE",
+            "origin": "CN",
+            "hs_prefix": "854442",
+            "rate": "0.19",
+            "vat_base": [
+              "CUSTOMS_VALUE",
+              "AD_VALOREM_DUTY",
+              "FIXED_PARCEL_FEE"
+            ]
+          }
+        ]
+      }
+    ],
+    "retrieved_sources": [
+      "https://example.invalid/haven-demo/demo-us-effective",
+      "https://example.invalid/haven-demo/demo-us-announced",
+      "https://example.invalid/haven-demo/demo-us-draft",
+      "https://example.invalid/haven-demo/demo-us-expired-window",
+      "https://example.invalid/haven-demo/demo-eu-common",
+      "https://example.invalid/haven-demo/demo-de-vat"
+    ]
+  },
+  "field_gold": [
+    {
+      "policy_id": "demo-us-effective",
+      "version": "2026.11",
+      "expected": {
+        "market": "US",
+        "status": "EFFECTIVE",
+        "effective_from": "2026-11-01",
+        "effective_to": "2026-11-30",
+        "source_url": "https://example.invalid/haven-demo/demo-us-effective",
+        "source_authority": "Synthetic fixture",
+        "rules.0.fee_type": "FIXED_PARCEL_FEE",
+        "rules.0.origin": "CN",
+        "rules.0.hs_prefix": "854442",
+        "rules.0.fixed_amount.amount": "3.50",
+        "rules.0.max_value": "150.00",
+        "rules.0.value_currency": "USD",
+        "rules.1.min_value": "10.00",
+        "rules.1.rate": "0.10"
+      }
+    },
+    {
+      "policy_id": "demo-us-announced",
+      "version": "2026.12",
+      "expected": {
+        "market": "US",
+        "status": "ANNOUNCED",
+        "effective_from": "2026-12-01",
+        "effective_to": null,
+        "source_url": "https://example.invalid/haven-demo/demo-us-announced",
+        "source_authority": "Synthetic fixture",
+        "rules.0.fee_type": "AD_VALOREM_DUTY",
+        "rules.0.origin": "CN",
+        "rules.0.hs_prefix": "854442",
+        "rules.0.rate": "0.20",
+        "rules.0.max_value": "150.00",
+        "rules.0.value_currency": "USD"
+      }
+    },
+    {
+      "policy_id": "demo-us-draft",
+      "version": "draft-1",
+      "expected": {
+        "market": "US",
+        "status": "DRAFT",
+        "effective_from": "2026-11-01",
+        "effective_to": null,
+        "source_url": "https://example.invalid/haven-demo/demo-us-draft",
+        "source_authority": "Synthetic fixture",
+        "rules.0.fee_type": "AD_VALOREM_DUTY",
+        "rules.0.origin": "CN",
+        "rules.0.hs_prefix": "854442",
+        "rules.0.rate": "0.90",
+        "rules.0.max_value": "150.00",
+        "rules.0.value_currency": "USD"
+      }
+    },
+    {
+      "policy_id": "demo-us-expired-window",
+      "version": "2026.10",
+      "expected": {
+        "market": "US",
+        "status": "EFFECTIVE",
+        "effective_from": "2026-10-01",
+        "effective_to": "2026-10-31",
+        "source_url": "https://example.invalid/haven-demo/demo-us-expired-window",
+        "source_authority": "Synthetic fixture",
+        "rules.0.fee_type": "AD_VALOREM_DUTY",
+        "rules.0.origin": "CN",
+        "rules.0.hs_prefix": "854442",
+        "rules.0.rate": "0.85",
+        "rules.0.max_value": "150.00",
+        "rules.0.value_currency": "USD"
+      }
+    },
+    {
+      "policy_id": "demo-eu-common",
+      "version": "1",
+      "expected": {
+        "market": "EU",
+        "status": "EFFECTIVE",
+        "effective_from": "2026-11-01",
+        "effective_to": null,
+        "source_url": "https://example.invalid/haven-demo/demo-eu-common",
+        "source_authority": "Synthetic fixture",
+        "rules.0.fee_type": "FIXED_PARCEL_FEE",
+        "rules.0.origin": "CN",
+        "rules.0.hs_prefix": "854442",
+        "rules.0.fixed_amount.amount": "2.00"
+      }
+    },
+    {
+      "policy_id": "demo-de-vat",
+      "version": "2",
+      "expected": {
+        "market": "EU",
+        "status": "EFFECTIVE",
+        "effective_from": "2026-11-01",
+        "effective_to": null,
+        "source_url": "https://example.invalid/haven-demo/demo-de-vat",
+        "source_authority": "Synthetic fixture",
+        "rules.0.fee_type": "IMPORT_VAT",
+        "rules.0.origin": "CN",
+        "rules.0.hs_prefix": "854442",
+        "rules.0.rate": "0.19",
+        "rules.0.eu_member_state": "DE",
+        "rules.0.vat_base": [
+          "CUSTOMS_VALUE",
+          "FIXED_PARCEL_FEE",
+          "AD_VALOREM_DUTY"
+        ]
+      }
+    }
+  ],
+  "official_source_urls": []
+}

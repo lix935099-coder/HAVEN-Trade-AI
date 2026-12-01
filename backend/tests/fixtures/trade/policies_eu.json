@@ -1,0 +1,54 @@
+[
+  {
+    "policy_id": "eu-test-common-duty",
+    "market": "EU",
+    "status": "EFFECTIVE",
+    "effective_from": "2026-11-01",
+    "version": "1",
+    "source_url": "https://example.invalid/eu-test-common-duty",
+    "rules": [
+      {
+        "fee_type": "AD_VALOREM_DUTY",
+        "origin": "CN",
+        "hs_prefix": "420292",
+        "rate": "0.10"
+      },
+      {
+        "fee_type": "FIXED_PARCEL_FEE",
+        "fixed_amount": {
+          "amount": "2.00",
+          "currency": "EUR"
+        }
+      }
+    ]
+  },
+  {
+    "policy_id": "eu-test-member-vat",
+    "market": "EU",
+    "status": "EFFECTIVE",
+    "effective_from": "2026-11-01",
+    "version": "2",
+    "source_url": "https://example.invalid/eu-test-member-vat",
+    "rules": [
+      {
+        "fee_type": "IMPORT_VAT",
+        "eu_member_state": "DE",
+        "vat_base": [
+          "CUSTOMS_VALUE",
+          "AD_VALOREM_DUTY",
+          "FIXED_PARCEL_FEE"
+        ],
+        "rate": "0.19"
+      },
+      {
+        "fee_type": "IMPORT_VAT",
+        "eu_member_state": "FR",
+        "vat_base": [
+          "CUSTOMS_VALUE",
+          "AD_VALOREM_DUTY"
+        ],
+        "rate": "0.20"
+      }
+    ]
+  }
+]

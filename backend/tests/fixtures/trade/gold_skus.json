@@ -1,0 +1,341 @@
+{
+  "dataset": "simulated",
+  "description": "Fictional origin-CN direct-ship cable SKUs with manually specified monetary expectations in each SKU currency. These are not enterprise records.",
+  "cases": [
+    {
+      "case": "us",
+      "request": {
+        "product": {
+          "sku": "DEMO-US",
+          "description": "Synthetic USB charging cable",
+          "hs_code_candidate": "854442",
+          "origin": "CN",
+          "market": "US",
+          "currency": "USD",
+          "sale_price": "100.00",
+          "taxable_value": {
+            "amount": "50.00",
+            "currency": "USD"
+          },
+          "purchase_cost": "20.00",
+          "packaging": "2.00",
+          "first_mile": "3.00",
+          "last_mile": "4.00",
+          "platform_fee_rate": "0.10",
+          "ad_fee_rate": "0.05",
+          "return_loss_rate": "0.02",
+          "fulfillment_mode": "direct",
+          "target_contribution_margin": "0.20"
+        },
+        "as_of": "2026-11-16"
+      },
+      "expected": {
+        "status": "COMPUTED",
+        "matched_policy_versions": [
+          [
+            "demo-us-effective",
+            "2026.11"
+          ]
+        ],
+        "tax_amounts": {
+          "FIXED_PARCEL_FEE": "3.50",
+          "AD_VALOREM_DUTY": "5.00"
+        },
+        "contribution_profit": "45.50",
+        "scenario_prices": [
+          "105.00",
+          "102.50",
+          "100.00"
+        ]
+      }
+    },
+    {
+      "case": "eu-de",
+      "request": {
+        "product": {
+          "sku": "DEMO-EU-DE",
+          "description": "Synthetic USB charging cable",
+          "hs_code_candidate": "854442",
+          "origin": "CN",
+          "market": "EU",
+          "currency": "EUR",
+          "sale_price": "100.00",
+          "taxable_value": {
+            "amount": "50.00",
+            "currency": "EUR"
+          },
+          "purchase_cost": "20.00",
+          "packaging": "2.00",
+          "first_mile": "3.00",
+          "last_mile": "4.00",
+          "platform_fee_rate": "0.10",
+          "ad_fee_rate": "0.05",
+          "return_loss_rate": "0.02",
+          "fulfillment_mode": "direct",
+          "target_contribution_margin": "0.20",
+          "eu_member_state": "DE",
+          "import_vat_recoverable": true
+        },
+        "as_of": "2026-11-16"
+      },
+      "expected": {
+        "status": "COMPUTED",
+        "matched_policy_versions": [
+          [
+            "demo-de-vat",
+            "2"
+          ],
+          [
+            "demo-eu-common",
+            "1"
+          ]
+        ],
+        "tax_amounts": {
+          "FIXED_PARCEL_FEE": "2.00",
+          "AD_VALOREM_DUTY": "5.00",
+          "IMPORT_VAT": "10.83"
+        },
+        "contribution_profit": "47.00",
+        "scenario_prices": [
+          "105.00",
+          "102.50",
+          "100.00"
+        ]
+      }
+    },
+    {
+      "case": "eu-de-vat-cost",
+      "request": {
+        "product": {
+          "sku": "DEMO-EU-DE-VAT-COST",
+          "description": "Synthetic USB charging cable",
+          "hs_code_candidate": "854442",
+          "origin": "CN",
+          "market": "EU",
+          "currency": "EUR",
+          "sale_price": "100.00",
+          "taxable_value": {
+            "amount": "50.00",
+            "currency": "EUR"
+          },
+          "purchase_cost": "20.00",
+          "packaging": "2.00",
+          "first_mile": "3.00",
+          "last_mile": "4.00",
+          "platform_fee_rate": "0.10",
+          "ad_fee_rate": "0.05",
+          "return_loss_rate": "0.02",
+          "fulfillment_mode": "direct",
+          "target_contribution_margin": "0.20",
+          "eu_member_state": "DE",
+          "import_vat_recoverable": false
+        },
+        "as_of": "2026-11-16"
+      },
+      "expected": {
+        "status": "COMPUTED",
+        "matched_policy_versions": [
+          [
+            "demo-de-vat",
+            "2"
+          ],
+          [
+            "demo-eu-common",
+            "1"
+          ]
+        ],
+        "tax_amounts": {
+          "FIXED_PARCEL_FEE": "2.00",
+          "AD_VALOREM_DUTY": "5.00",
+          "IMPORT_VAT": "10.83"
+        },
+        "contribution_profit": "36.17"
+      }
+    },
+    {
+      "case": "unknown-hs",
+      "request": {
+        "product": {
+          "sku": "DEMO-UNKNOWN-HS",
+          "description": "Synthetic USB charging cable",
+          "hs_code_candidate": null,
+          "origin": "CN",
+          "market": "US",
+          "currency": "USD",
+          "sale_price": "100.00",
+          "taxable_value": {
+            "amount": "50.00",
+            "currency": "USD"
+          },
+          "purchase_cost": "20.00",
+          "packaging": "2.00",
+          "first_mile": "3.00",
+          "last_mile": "4.00",
+          "platform_fee_rate": "0.10",
+          "ad_fee_rate": "0.05",
+          "return_loss_rate": "0.02",
+          "fulfillment_mode": "direct",
+          "target_contribution_margin": "0.20"
+        },
+        "as_of": "2026-11-16"
+      },
+      "expected": {
+        "status": "MANUAL_REVIEW",
+        "matched_policy_versions": [],
+        "reason": "MISSING_HS_CODE"
+      }
+    },
+    {
+      "case": "above-threshold",
+      "request": {
+        "product": {
+          "sku": "DEMO-ABOVE-THRESHOLD",
+          "description": "Synthetic USB charging cable",
+          "hs_code_candidate": "854442",
+          "origin": "CN",
+          "market": "US",
+          "currency": "USD",
+          "sale_price": "100.00",
+          "taxable_value": {
+            "amount": "151.00",
+            "currency": "USD"
+          },
+          "purchase_cost": "20.00",
+          "packaging": "2.00",
+          "first_mile": "3.00",
+          "last_mile": "4.00",
+          "platform_fee_rate": "0.10",
+          "ad_fee_rate": "0.05",
+          "return_loss_rate": "0.02",
+          "fulfillment_mode": "direct",
+          "target_contribution_margin": "0.20"
+        },
+        "as_of": "2026-11-16"
+      },
+      "expected": {
+        "status": "MANUAL_REVIEW",
+        "matched_policy_versions": [],
+        "reason": "NO_APPLICABLE_RULE"
+      }
+    },
+    {
+      "case": "origin-mismatch",
+      "request": {
+        "product": {
+          "sku": "DEMO-ORIGIN-MISMATCH",
+          "description": "Synthetic USB charging cable",
+          "hs_code_candidate": "854442",
+          "origin": "GB",
+          "market": "US",
+          "currency": "USD",
+          "sale_price": "100.00",
+          "taxable_value": {
+            "amount": "50.00",
+            "currency": "USD"
+          },
+          "purchase_cost": "20.00",
+          "packaging": "2.00",
+          "first_mile": "3.00",
+          "last_mile": "4.00",
+          "platform_fee_rate": "0.10",
+          "ad_fee_rate": "0.05",
+          "return_loss_rate": "0.02",
+          "fulfillment_mode": "direct",
+          "target_contribution_margin": "0.20"
+        },
+        "as_of": "2026-11-16"
+      },
+      "expected": {
+        "status": "MANUAL_REVIEW",
+        "matched_policy_versions": [],
+        "reason": "NO_APPLICABLE_RULE"
+      }
+    },
+    {
+      "case": "missing-vat-treatment",
+      "request": {
+        "product": {
+          "sku": "DEMO-MISSING-VAT-TREATMENT",
+          "description": "Synthetic USB charging cable",
+          "hs_code_candidate": "854442",
+          "origin": "CN",
+          "market": "EU",
+          "currency": "EUR",
+          "sale_price": "100.00",
+          "taxable_value": {
+            "amount": "50.00",
+            "currency": "EUR"
+          },
+          "purchase_cost": "20.00",
+          "packaging": "2.00",
+          "first_mile": "3.00",
+          "last_mile": "4.00",
+          "platform_fee_rate": "0.10",
+          "ad_fee_rate": "0.05",
+          "return_loss_rate": "0.02",
+          "fulfillment_mode": "direct",
+          "target_contribution_margin": "0.20",
+          "eu_member_state": "DE",
+          "import_vat_recoverable": null
+        },
+        "as_of": "2026-11-16"
+      },
+      "expected": {
+        "status": "NOT_COMPUTABLE",
+        "matched_policy_versions": [
+          [
+            "demo-de-vat",
+            "2"
+          ],
+          [
+            "demo-eu-common",
+            "1"
+          ]
+        ],
+        "reason": "MISSING_VAT_RECOVERABILITY"
+      }
+    },
+    {
+      "case": "announced-us",
+      "request": {
+        "product": {
+          "sku": "DEMO-ANNOUNCED-US",
+          "description": "Synthetic USB charging cable",
+          "hs_code_candidate": "854442",
+          "origin": "CN",
+          "market": "US",
+          "currency": "USD",
+          "sale_price": "100.00",
+          "taxable_value": {
+            "amount": "50.00",
+            "currency": "USD"
+          },
+          "purchase_cost": "20.00",
+          "packaging": "2.00",
+          "first_mile": "3.00",
+          "last_mile": "4.00",
+          "platform_fee_rate": "0.10",
+          "ad_fee_rate": "0.05",
+          "return_loss_rate": "0.02",
+          "fulfillment_mode": "direct",
+          "target_contribution_margin": "0.20"
+        },
+        "as_of": "2026-12-01",
+        "include_announced": true
+      },
+      "expected": {
+        "status": "COMPUTED",
+        "matched_policy_versions": [
+          [
+            "demo-us-announced",
+            "2026.12"
+          ]
+        ],
+        "tax_amounts": {
+          "AD_VALOREM_DUTY": "10.00"
+        },
+        "contribution_profit": "44.00"
+      }
+    }
+  ]
+}

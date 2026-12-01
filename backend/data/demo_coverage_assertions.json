@@ -1,0 +1,36 @@
+{
+  "version": "haven-demo.coverage.v1",
+  "description": "Explicit fictional non-applicability assertions for the synthetic direct-import scenario. These are not official US tax findings and do not cover sales tax or platform-collected tax.",
+  "assertions": [
+    {
+      "assertion_id": "demo-us-cable-no-import-vat",
+      "fee_type": "IMPORT_VAT",
+      "market": "US",
+      "origin": "CN",
+      "hs_prefix": "854442",
+      "status": "NOT_APPLICABLE_CONFIRMED",
+      "policy_version": "haven-demo.coverage.v1",
+      "basis": "模拟场景明确约定：CN原产854442直邮美国样例不征进口VAT。此项为独立虚构覆盖声明，不是因缺少规则而推断不适用，也不涉及州销售税。",
+      "source_url": "https://example.invalid/haven-demo/coverage/us-cable-import-vat",
+      "source_authority": "HAVEN synthetic scenario specification",
+      "source_kind": "simulated",
+      "effective_from": "2026-11-01",
+      "effective_to": "2026-12-31"
+    },
+    {
+      "assertion_id": "demo-us-december-no-fixed-fee",
+      "fee_type": "FIXED_PARCEL_FEE",
+      "market": "US",
+      "origin": "CN",
+      "hs_prefix": "854442",
+      "status": "NOT_APPLICABLE_CONFIRMED",
+      "policy_version": "haven-demo.coverage.v1",
+      "basis": "人工明确化原announced-us虚构金标准的场景假设：2026年12月CN原产854442直邮美国样例不适用固定包裹费。仅供模拟回放，不是从过期或缺失规则自动推断，不能用于真实交易。",
+      "source_url": "https://example.invalid/haven-demo/coverage/us-december-fixed-fee",
+      "source_authority": "HAVEN synthetic scenario specification",
+      "source_kind": "simulated",
+      "effective_from": "2026-12-01",
+      "effective_to": "2026-12-31"
+    }
+  ]
+}

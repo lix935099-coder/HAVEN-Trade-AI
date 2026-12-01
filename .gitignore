@@ -1,0 +1,97 @@
+# OS / IDE
+# --------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Python / Backend
+# ----------------
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.python-version
+.venv/
+venv/
+backend/.venv/
+backend/venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+.eggs/
+build/
+dist/
+pip-wheel-metadata/
+
+# Env files / secrets
+# -------------------
+.env
+.env.*
+!.env.example
+!.env.trade-ai.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+frontend/.env*
+!frontend/.env.example
+*.pem
+*.key
+*.crt
+weaveai-key.pem
+
+# Node.js / Frontend
+# ------------------
+frontend/node_modules/
+frontend/.next/
+frontend/.next-verification/
+frontend/out/
+frontend/build/
+frontend/coverage/
+frontend/.turbo/
+frontend/.vercel/
+*.tsbuildinfo
+
+# Logs / runtime outputs
+# ----------------------
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+artifacts/
+logs/
+tmp/
+
+# Local tooling
+# -------------
+.claude/
+.worktrees/
+.superpowers/
+# Local database binaries, credentials and data
+.local-data/
+.local-runtime/
+work/
+
+# Additional private outputs
+backups/
+exports/
+*.dump
+*.backup
+*.sqlite
+*.sqlite3
+
+# Public browser configuration template
+!frontend/.env.example
+
+# Pytest interrupted temporary cache directories
+pytest-cache-files-*/
