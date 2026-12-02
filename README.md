@@ -104,18 +104,6 @@ Invoke-RestMethod http://127.0.0.1:8000/capabilities | Select-Object application
 
 依赖已安装后，下次启动只需在源码根目录运行后端启动命令，再在另一个窗口进入 `frontend` 并运行前端启动命令。停止时在各自窗口按 `Ctrl+C`。
 
-### 常见报错
-
-| 报错或现象 | 处理 |
-| --- | --- |
-| `Could not open requirements file ... backend/requirements.txt` | 当前目录不对或源码尚未完整解压。返回步骤 1，确认两项路径检查均为 `True` |
-| `No module named uvicorn` | 依赖尚未成功安装。回到源码根目录，用项目内的 `.\.venv\Scripts\python.exe -m pip install -r .\backend\requirements.txt` 安装后再启动 |
-| 无法识别 `python` 或 `npm.cmd` | 确认 Python / Node.js 已安装并在新开的 PowerShell 中能输出版本 |
-| 提示不能执行 `npm.ps1` | 按本页使用 `npm.cmd` |
-| `address already in use` 或 `EADDRINUSE` | 检查是否已有项目窗口占用该端口，先在旧窗口按 `Ctrl+C`，再启动一次 |
-| 网页打不开或后端离线 | 检查两个窗口是否仍在运行，并执行上面的演示前检查 |
-| pip 显示升级 `[notice]` | 这是提示；是否成功应看有没有 `ERROR`，无需为此先升级 pip |
-
 macOS / Linux 可将 `python -m venv .venv`、`.venv\Scripts\python.exe`、`npm.cmd` 和 `Copy-Item` 分别换为 `python3 -m venv .venv`、`.venv/bin/python`、`npm` 和 `cp`。完整配置与排错见 [安装说明](docs/INSTALLATION.md)。
 
 ### 复现样例
