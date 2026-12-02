@@ -6,7 +6,7 @@ HAVEN 把商品信息、版本化政策、税费计算和定价情景放在同�
 
 当前为研究与演示阶段的 MVP。默认提供**无需模型密钥、无需数据库的模拟演示**；真实政策规则、模型效果和公网试用需分别验收。
 
-[快速启动](#快速启动) · [三分钟演示](docs/DEMO.md) · [功能与边界](docs/STATUS.md) · [架构与来源](docs/ARCHITECTURE.md) · [开发指南](CONTRIBUTING.md)
+[快速启动](#快速启动) · [三分钟演示](docs/DEMO.md) · [功能与边界](docs/STATUS.md) · [技术架构](docs/ARCHITECTURE.md) · [开发指南](CONTRIBUTING.md)
 
 ## 可以做什么
 
@@ -17,7 +17,7 @@ HAVEN 把商品信息、版本化政策、税费计算和定价情景放在同�
 | 情景比较 | 比较新增税费全额加价、部分加价、卖家承担及维持原贡献利润 |
 | 证据导出 | 导出同次测算的 JSON、HTML、ZIP，保留输入、规则版本与计算过程 |
 | 持久工作区 | 配置 PostgreSQL 后保存商品版本、复核任务、分析历史与账号权限 |
-| 市场洞察 | 保留 WeaveAI v2 的多 Agent 采集、辩论、综合报告流程；调用模型需自行配置 |
+| 市场洞察 | 多 Agent 采集、辩论与综合报告流程；调用模型需自行配置 |
 
 目前商品测算主要覆盖中国原产、直邮至美国或德国的演示场景。其他市场、平台仓、海外仓与实时正式税费不应从演示样例外推。
 
@@ -86,7 +86,7 @@ backend/
   domain/trade/     金额、商品与政策领域对象
   services/         政策匹配、税费、利润、情景与工作区
   routers/v3/       HAVEN 接口
-  routers/v2/       WeaveAI 市场洞察对照接口
+  routers/v2/       市场洞察接口（v2）
   database/         数据库客户端与迁移
   tests/            单元、接口、集成测试与虚构夹具
 frontend/           Next.js / React 工作台
@@ -127,7 +127,7 @@ npm.cmd run build
 
 文件位于 `backend/database/migrations/`。迁移 006 创建角色与受限表权限，需要有创建角色和管理表的权限。
 
-### 已有 WeaveAI v2 数据库升级
+### 已有 v2 数据库升级
 
 核对迁移记录，只执行尚未应用的迁移。已完成 001–005 时，不要重跑已应用的 001–005。通过 PostgreSQL 的 `PGHOST`、`PGPORT`、`PGDATABASE` 和 `PGUSER` 配置独立目标库及迁移账号后，在根目录运行：
 
@@ -145,8 +145,6 @@ GRANT haven_trade_app TO backend_login;
 
 该授权只涵盖迁移 006 的基础测算能力，不包含完整工作区的运行权限配置。
 
-## 来源与研究边界
-
-HAVEN 保留并扩展了 [WeaveAI 2.0](https://github.com/UnknowTT16/WeaveAI_2.0_MutilAgent) 的市场洞察流程；自身工作重点是商品决策、确定性计算、政策复核和证据导出。区别见 [架构说明](docs/ARCHITECTURE.md)，来源见 [NOTICE](NOTICE.md)。
+## 研究与使用边界
 
 源码上传不等于在线服务部署。真实完整政策测算、模型调用效果、公网访问、持久化和账号隔离均需单独验证。项目目前用于研究和演示，输出保留人工复核入口。

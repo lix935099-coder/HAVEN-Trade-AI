@@ -1,4 +1,4 @@
-# 架构与来源
+# 技术架构
 
 ## 主流程
 
@@ -6,11 +6,11 @@ Next.js 工作台向 FastAPI 提交商品与日期，后端调用政策匹配、
 
 可选 PostgreSQL 支持商品版本、历史、角色权限、政策资料与 AI 队列，需要迁移、运行账号和后台进程。它与默认无数据库模拟模式有不同安装要求。
 
-## 与 WeaveAI 2.0 的关系
+## 模块划分
 
-项目保留 [WeaveAI 2.0](https://github.com/UnknowTT16/WeaveAI_2.0_MutilAgent) 的趋势、竞品、法规、社媒 Agent、Supervisor 编排、辩论、SSE 与报告相关实现。
+市场洞察包含趋势、竞品、法规、社媒 Agent，以及 Supervisor 编排、辩论、SSE 与报告相关模块。
 
-HAVEN 的商品决策位于 `routers/v3/`、`domain/trade/` 和相关 `services/`；市场洞察对照位于 `routers/v2/` 与市场 Agent 模块。展示时应交代继承部分与扩展方向，不将保留的上游代码表述为全部独立原创。
+商品决策位于 `routers/v3/`、`domain/trade/` 和相关 `services/`；市场洞察位于 `routers/v2/` 与市场 Agent 模块。
 
 ## 接口
 

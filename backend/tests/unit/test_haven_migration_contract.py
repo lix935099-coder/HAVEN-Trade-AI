@@ -42,10 +42,10 @@ def test_migration_006_restricts_trade_tables_and_documents_installation():
 def test_readme_distinguishes_new_database_from_v2_upgrade():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "### 新建数据库初始化" in readme
-    assert "### 已有 WeaveAI v2 数据库升级" in readme
+    assert "### 已有 v2 数据库升级" in readme
 
     fresh = readme.split("### 新建数据库初始化", 1)[1].split("\n### ", 1)[0]
-    upgrade = readme.split("### 已有 WeaveAI v2 数据库升级", 1)[1].split("\n### ", 1)[0]
+    upgrade = readme.split("### 已有 v2 数据库升级", 1)[1].split("\n### ", 1)[0]
     assert fresh.index("001_initial_schema.sql") < fresh.index("006_haven_trade_ai.sql")
     assert "只执行尚未应用的迁移" in upgrade
     assert re.search(
