@@ -37,44 +37,86 @@ AI 用于资料分析与解释；税费、金额舍入和利润由独立计算�
 
 ## 快速启动
 
-需要 Python 3.11 或以上、Node.js 20 或以上。先完成下面的目录准备，再执行启动命令。
+需要 Python 3.11 或以上、Node.js 20 或以上；首次安装需要联网下载依赖。下面是 Windows PowerShell 的完整操作步骤。
 
-**先下载源码并进入正确目录**
+### 1. 下载源码，在项目目录打开 PowerShell
 
-1. 在本仓库页面点击 **Code → Download ZIP**，下载后完整解压。
-2. 打开解压后的项目目录，确认同一层能看到 `backend`、`frontend` 和 `README.md`。
-3. 在这个目录的文件管理器地址栏输入 `powershell` 并回车，打开终端一。
-4. 先执行下面两行，结果都应为 `True`；如果是 `False`，先进入包含上述两个文件夹的目录。
+1. 在仓库页面点击 **Code → Download ZIP**，下载后**完整解压**。
+2. 打开解压后的项目文件夹，确认同一层能看到 `backend`、`frontend` 和 `README.md`。这层文件夹就是“源码根目录”。
+3. 在该文件夹的文件管理器地址栏输入 `powershell`，按回车，打开**终端一**。
+4. 先执行下面的目录检查，两项都应为 `True`：
 
 ```powershell
+Get-Location
 Test-Path .\backend\requirements.txt
 Test-Path .\frontend\package.json
 ```
 
-以下后端命令在该源码根目录执行。
+如果出现 `False`，先回到含有上述两个文件夹的目录再打开 PowerShell。目录检查通过后再执行安装。提示符显示 `PS C:\Users\你的用户名>` 时，需要先确认是否已经进入下载解压后的项目目录。
 
-**终端一：安装并启动模拟后端**
+已有 PowerShell 窗口也可执行下面这条命令，按提示粘贴**自己电脑上**的源码根目录完整路径，再重新执行目录检查：
 
 ```powershell
+Set-Location -LiteralPath (Read-Host '请输入包含 backend 和 frontend 的源码根目录完整路径')
+```
+
+### 2. 终端一：安装并启动模拟后端
+
+保持当前位置在源码根目录，**逐条执行**；每条成功后再执行下一条：
+
+```powershell
+python --version
+node --version
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r .\backend\requirements.txt
 .\.venv\Scripts\python.exe -m uvicorn backend.scripts.demo_haven:app --host 127.0.0.1 --port 8000
 ```
 
-**终端二：安装并启动前端**
+看到 `Application startup complete` 和 `Uvicorn running on http://127.0.0.1:8000` 后，保持终端一打开。安装失败时先处理报错，再启动后端；pip 的 `[notice] A new release of pip is available` 只是升级提示。
 
-保持终端一运行，再从同一个源码根目录打开另一个 PowerShell 窗口，执行：
+### 3. 终端二：安装并启动前端
+
+**再次回到同一个源码根目录，在文件管理器地址栏输入 `powershell`，打开第二个窗口。** 第一个窗口继续运行后端。第二个窗口逐条执行：
 
 ```powershell
-cd frontend
+Test-Path .\frontend\package.json
+Set-Location .\frontend
 npm.cmd ci
-Copy-Item .env.example .env.local
-npm.cmd run dev
+if (-not (Test-Path .\.env.local)) { Copy-Item .\.env.example .\.env.local }
+npm.cmd run dev -- --hostname 127.0.0.1 --port 3000
 ```
 
-打开 [商品工作台](http://127.0.0.1:3000)；后端文档位于 [本机 OpenAPI](http://127.0.0.1:8000/docs)。在各终端按 `Ctrl+C` 停止服务。
+第一条应返回 `True`。看到前端 `Ready` 后，在**启动项目的这台电脑**打开 [商品工作台](http://127.0.0.1:3000)。后端文档位于 [本机 OpenAPI](http://127.0.0.1:8000/docs)。
 
-macOS / Linux 使用 `python3 -m venv .venv`、`.venv/bin/python`、`npm` 和 `cp .env.example .env.local` 替换相应命令。首次安装需要联网下载依赖。
+`127.0.0.1` 指当前设备。演示期间保持前后端两个窗口运行；在手机、其他电脑或服务未启动时打开这个地址，不会打开这台电脑的工作台。
+
+### 4. 演示前检查
+
+可另开一个 PowerShell 执行以下只读检查：
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/health
+Invoke-RestMethod http://127.0.0.1:8000/capabilities | Select-Object application_mode,policy_dataset
+(Invoke-WebRequest http://127.0.0.1:3000 -UseBasicParsing).StatusCode
+```
+
+后端应返回 `status: healthy`，默认演示模式为 `demo`、数据来源为 `simulated`，前端应返回 `200`。随后按 [演示操作说明](docs/DEMO.md) 检查美国/德国样例和证据导出。
+
+依赖已安装后，下次启动只需在源码根目录运行后端启动命令，再在另一个窗口进入 `frontend` 并运行前端启动命令。停止时在各自窗口按 `Ctrl+C`。
+
+### 常见报错
+
+| 报错或现象 | 处理 |
+| --- | --- |
+| `Could not open requirements file ... backend/requirements.txt` | 当前目录不对或源码尚未完整解压。返回步骤 1，确认两项路径检查均为 `True` |
+| `No module named uvicorn` | 依赖尚未成功安装。回到源码根目录，用项目内的 `.\.venv\Scripts\python.exe -m pip install -r .\backend\requirements.txt` 安装后再启动 |
+| 无法识别 `python` 或 `npm.cmd` | 确认 Python / Node.js 已安装并在新开的 PowerShell 中能输出版本 |
+| 提示不能执行 `npm.ps1` | 按本页使用 `npm.cmd` |
+| `address already in use` 或 `EADDRINUSE` | 检查是否已有项目窗口占用该端口，先在旧窗口按 `Ctrl+C`，再启动一次 |
+| 网页打不开或后端离线 | 检查两个窗口是否仍在运行，并执行上面的演示前检查 |
+| pip 显示升级 `[notice]` | 这是提示；是否成功应看有没有 `ERROR`，无需为此先升级 pip |
+
+macOS / Linux 可将 `python -m venv .venv`、`.venv\Scripts\python.exe`、`npm.cmd` 和 `Copy-Item` 分别换为 `python3 -m venv .venv`、`.venv/bin/python`、`npm` 和 `cp`。完整配置与排错见 [安装说明](docs/INSTALLATION.md)。
 
 ### 复现样例
 

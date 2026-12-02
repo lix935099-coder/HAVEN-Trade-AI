@@ -8,7 +8,7 @@
 
 ## 模拟演示
 
-按根目录 README 启动 `backend.scripts.demo_haven:app`。前端从 `.env.example` 复制配置后使用 `http://127.0.0.1:8000` 作为浏览器访问的后端地址。
+先按 [README 的完整快速启动](../README.md#快速启动) 下载并完整解压源码，在含有 `backend`、`frontend` 的源码根目录打开 PowerShell，通过路径检查后再安装。后端使用 `backend.scripts.demo_haven:app`。前端从 `.env.example` 复制配置后使用 `http://127.0.0.1:8000` 作为浏览器访问的后端地址。
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8000/health
@@ -48,6 +48,11 @@ docker compose down
 公网部署需额外配置 HTTPS、认证、访问边界、调用限额、备份恢复并从外部验收。
 
 ## 排错
+
+- `Could not open requirements file ... backend/requirements.txt`：先检查 `Get-Location`，并执行 `Test-Path .\backend\requirements.txt`。结果为 `False` 时，进入已解压源码的根目录再运行安装命令。
+- `No module named uvicorn`：先让项目虚拟环境中的依赖安装成功，再启动后端。
+- pip 的版本升级 `[notice]` 不是安装失败；判断失败应看 `ERROR`。
+- 前后端需分别在两个 PowerShell 窗口运行；第二个窗口也须从源码根目录打开，再进入 `frontend`。
 
 - 前端连接失败：检查端口、后端日志和 `frontend/.env.local`。修改前端配置后重启开发服务，生产模式需重新构建。
 - 工作区未启用：模拟模式只提供商品样例、计算、情景和证据导出；持久面板另行配置。
