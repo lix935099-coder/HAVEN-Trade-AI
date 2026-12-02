@@ -6,7 +6,7 @@ HAVEN 把商品信息、版本化政策、税费计算和定价情景放在同�
 
 当前为研究与演示阶段的 MVP。默认提供**无需模型密钥、无需数据库的模拟演示**；真实政策规则、模型效果和公网试用需分别验收。
 
-[快速启动](#快速启动) · [三分钟演示](docs/DEMO.md) · [功能与边界](docs/STATUS.md) · [技术架构](docs/ARCHITECTURE.md) · [开发指南](CONTRIBUTING.md)
+[快速启动](#快速启动) · [演示操作说明](https://github.com/lix935099-coder/HAVEN-Trade-AI/blob/main/docs/DEMO.md) · [功能与边界](docs/STATUS.md) · [技术架构](docs/ARCHITECTURE.md) · [开发指南](CONTRIBUTING.md)
 
 ## 可以做什么
 
