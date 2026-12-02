@@ -37,7 +37,21 @@ AI 用于资料分析与解释；税费、金额舍入和利润由独立计算�
 
 ## 快速启动
 
-需要 Python 3.11 或以上、Node.js 20 或以上。以下命令均从仓库根目录开始，在 Windows PowerShell 中执行。
+需要 Python 3.11 或以上、Node.js 20 或以上。先完成下面的目录准备，再执行启动命令。
+
+**先下载源码并进入正确目录**
+
+1. 在本仓库页面点击 **Code → Download ZIP**，下载后完整解压。
+2. 打开解压后的项目目录，确认同一层能看到 `backend`、`frontend` 和 `README.md`。
+3. 在这个目录的文件管理器地址栏输入 `powershell` 并回车，打开终端一。
+4. 先执行下面两行，结果都应为 `True`；如果是 `False`，先进入包含上述两个文件夹的目录。
+
+```powershell
+Test-Path .\backend\requirements.txt
+Test-Path .\frontend\package.json
+```
+
+以下后端命令在该源码根目录执行。
 
 **终端一：安装并启动模拟后端**
 
@@ -48,6 +62,8 @@ python -m venv .venv
 ```
 
 **终端二：安装并启动前端**
+
+保持终端一运行，再从同一个源码根目录打开另一个 PowerShell 窗口，执行：
 
 ```powershell
 cd frontend
