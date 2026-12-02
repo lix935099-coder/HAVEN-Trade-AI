@@ -29,7 +29,8 @@ export async function workspaceRequest(path, { method = 'GET', body, signal } = 
   }
   const isModelAnalysis = path === '/trade-ai/runs' && method === 'POST' && body?.mode === 'model';
   const isPolicySearch = path === '/trade-ai/policy-search' && method === 'POST';
-  const timeoutMs = isModelAnalysis || isPolicySearch ? MODEL_REQUEST_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
+  const isProviderTest = path === '/provider-config/test' && method === 'POST';
+  const timeoutMs = isModelAnalysis || isPolicySearch || isProviderTest ? MODEL_REQUEST_TIMEOUT_MS : REQUEST_TIMEOUT_MS;
   const result = await tradeRequest(`/workspace${path}`, options, timeoutMs);
   if (typeof window !== 'undefined' && ['/auth/login', '/auth/logout', '/auth/password'].includes(path)) {
     window.dispatchEvent(new Event('haven-session-changed'));
@@ -79,7 +80,8 @@ async function boundedRequest(path, options, read, timeoutMs = REQUEST_TIMEOUT_M
       if (controller.signal.aborted) throw interrupted('CANCELLED');
       if (!response.ok) {
         const payload = await response.json().catch(() => null);
-        if (response.status === 401 && path.startsWith('/workspace') && path !== '/workspace/auth/login' && path !== '/workspace/auth/password' && typeof window !== 'undefined') {
+        const configLoad = path === '/workspace/provider-config' && (!options.method || options.method === 'GET');
+        if (response.status === 401 && !configLoad && path.startsWith('/workspace') && path !== '/workspace/auth/login' && path !== '/workspace/auth/password' && typeof window !== 'undefined') {
           window.dispatchEvent(new Event('haven-session-changed'));
         }
         throw new TradeApiError(response.status, payload?.detail);

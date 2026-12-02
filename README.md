@@ -96,6 +96,12 @@ docs/               启动、演示、架构与功能状态
 
 技术栈：Next.js、React、FastAPI、Pydantic、PostgreSQL（可选）、LangGraph 与火山方舟（AI 功能）。
 
+## 个人 AI 与搜索配置
+
+登录持久工作区后，可在 **偏好设置 → AI 与搜索配置** 选择方舟 / DeepSeek 模型与方舟 / Firecrawl 搜索，测试连接、保存个人密钥或恢复部署默认。密钥由后端按账号加密保存。
+
+适用于商品与政策分析及政策资料搜索；市场洞察仍使用部署配置。默认无数据库模拟模式需先配置并登录持久工作区。详情见 [个人配置说明](docs/PERSONAL_PROVIDERS.md)。
+
 ## 验证与开发
 
 ```powershell

@@ -16,6 +16,7 @@ from .policy_release_store import PolicyReleaseStore
 from .review_auth import AuthError
 from .trade_ai_engine import PROMPT_VERSION, analyze, AiFailure
 from .trade_ai_provider import provider_status, ArkTradeProvider
+from .personal_providers import ConfigStore, ConfigError, PersonalProvider, resolve_revision
 from ..schemas.v3.trade import CalculationRequest
 
 logger = logging.getLogger(__name__)
@@ -117,8 +118,14 @@ class TradeAiStore:
             raise StoreValidationError('请提供商品说明或补充规格。')
         if len(set(body.document_ids)) != len(body.document_ids):
             raise StoreValidationError('文档不能重复选择。')
-        digest = fingerprint(payload)
         settings = provider_status()
+        if body.mode == 'model':
+            configuration = ConfigStore().get(actor['id'])
+            payload['_provider_revision'] = configuration['revision'] if configuration else 'deployment'
+            if configuration:
+                if configuration['ai']['provider'] != 'deployment':
+                    settings = {'model': configuration['ai']['model']}
+        digest = fingerprint(payload)
         with self.products._transaction(write=True) as c:
             c.execute('''INSERT INTO public.trade_ai_runs
                 (id,workspace_id,request_id,actor_id,actor_name,mode,provider_model,prompt_version,input_fingerprint,inputs,source_context,status)
@@ -141,7 +148,7 @@ class TradeAiStore:
                 ORDER BY started_at,id LIMIT 1 FOR UPDATE SKIP LOCKED
             ) UPDATE public.trade_ai_runs AS run SET status='RUNNING', phase='PREPARING',
                 run_deadline=clock_timestamp()+interval '90 seconds'
-              FROM next_run WHERE run.id=next_run.id RETURNING run.id,run.inputs,run.provider_model''', (WORKSPACE_ID,))
+              FROM next_run WHERE run.id=next_run.id RETURNING run.id,run.inputs,run.provider_model,run.actor_id''', (WORKSPACE_ID,))
             row = c.fetchone()
         if row is None:
             return False
@@ -149,7 +156,14 @@ class TradeAiStore:
         run_id = str(row['id'])
         result, error = None, None
         try:
-            body = AnalysisRequest.model_validate(row['inputs'])
+            inputs = dict(row['inputs'])
+            revision = inputs.pop('_provider_revision', None)
+            body = AnalysisRequest.model_validate(inputs)
+            configured_provider = None
+            if revision:
+                configuration = resolve_revision(ConfigStore(), str(row['actor_id']), revision)
+                if configuration:
+                    configured_provider = PersonalProvider(configuration, model=row['provider_model'])
             product = body.calculation.product
             context = prepare_context(self.sources, body)
             with self.products._transaction(write=True) as c:
@@ -162,9 +176,11 @@ class TradeAiStore:
             scope = {'market': product.market.value, 'eu_member_state': product.eu_member_state,
                      'origin': product.origin, 'as_of': body.calculation.as_of.isoformat()}
             result = analyze(texts, context['documents'], context['pool'], body.mode,
-                             provider or ArkTradeProvider(row['provider_model']), scope)
+                             provider or configured_provider or ArkTradeProvider(row['provider_model']), scope)
             result['official_readiness'] = context['readiness']
             result['eligible_releases'] = PolicyReleaseStore(self.products).eligible(body.calculation)
+        except ConfigError as failure:
+            error = 'CONFIG_CHANGED' if str(failure) == 'CONFIG_CHANGED' else 'PROVIDER_CONFIG_UNAVAILABLE'
         except AiFailure as failure:
             error = failure.code
             result = {'method': 'ark_model' if body.mode == 'model' else 'deterministic_rules',
@@ -180,9 +196,11 @@ class TradeAiStore:
                 ('FAILED' if error else 'COMPLETED', Json(result) if result else None, error, WORKSPACE_ID, run_id))
         return True
 
-    def last_model_observation(self, model):
+    def last_model_observation(self, model, actor_id=None, revision=None):
         with self.products._transaction() as c:
             c.execute('''SELECT status,error_code,finished_at FROM public.trade_ai_runs
                 WHERE workspace_id=%s AND mode='model' AND provider_model=%s AND status<>'RUNNING'
-                AND finished_at>now()-interval '10 minutes' ORDER BY finished_at DESC LIMIT 1''', (WORKSPACE_ID, model))
+                AND (%s::uuid IS NULL OR actor_id=%s::uuid)
+                AND (%s::text IS NULL OR inputs->>'_provider_revision'=%s)
+                AND finished_at>now()-interval '10 minutes' ORDER BY finished_at DESC LIMIT 1''', (WORKSPACE_ID, model, actor_id, actor_id, revision, revision))
             return _jsonable(c.fetchone())

@@ -15,7 +15,7 @@ const MENU_ITEMS = [
   { key: 'trade', icon: PackageSearch, label: '商品工作台' },
   { key: 'overview', icon: LayoutDashboard, label: '市场洞察（v2 对照）' },
   { key: 'history', icon: History, label: '历史会话（v2）' },
-  { key: 'preferences', icon: Settings2, label: '偏好设置（v2）' },
+  { key: 'preferences', icon: Settings2, label: '偏好设置' },
 ];
 
 export default function ModernSidebar({

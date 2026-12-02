@@ -32,6 +32,7 @@ import ModernSidebar from './components/ModernSidebar';
 import ModernHeader, { aiLabel } from './components/ModernHeader';
 import VegaLiteCharts from './components/VegaLiteCharts';
 import ProductWorkbench from './components/trade/ProductWorkbench';
+import ProviderSettings from './components/trade/ProviderSettings';
 
 import { useWorkflowState, useWorkflowActions } from '../contexts/WorkflowContext';
 import { useCapabilities } from '../contexts/CapabilitiesContext';
@@ -1725,6 +1726,7 @@ export default function Home() {
                   返回首页
                 </button>
               </div>
+              <ProviderSettings />
             </section>
           )}
         </div>

@@ -25,6 +25,7 @@ from backend.routers.v3.authenticated_reviews import router as review_router
 from backend.routers.v3.official_policy_data import router as official_policy_router
 from backend.routers.v3.policy_releases import router as policy_release_router
 from backend.routers.v3.trade_ai import router as trade_ai_router
+from backend.routers.v3.personal_providers import router as personal_provider_router
 from backend.routers.v3.workspace_security import protect_workspace
 
 
@@ -72,7 +73,7 @@ def create_app() -> FastAPI:
     )
     application.include_router(v2_router)
     application.include_router(v3_router)
-    for workspace_routes in (workspace_router, review_router, official_policy_router, policy_release_router, trade_ai_router):
+    for workspace_routes in (workspace_router, review_router, official_policy_router, policy_release_router, trade_ai_router, personal_provider_router):
         application.include_router(workspace_routes, dependencies=[Depends(protect_workspace)])
     application.add_api_route("/", read_root, methods=["GET"], tags=["General"])
     application.add_api_route("/health", health_check, methods=["GET"], tags=["General"])

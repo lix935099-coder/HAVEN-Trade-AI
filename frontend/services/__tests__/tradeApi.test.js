@@ -3,6 +3,14 @@ import { calculateTrade, workspaceRequest, simulateTradeScenarios, importTradePr
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
+it('does not re-emit a session change for an unauthenticated configuration load', async () => {
+  const event = vi.spyOn(window, 'dispatchEvent');
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401, json: async () => ({ detail: 'Sign in' }) }));
+  await expect(workspaceRequest('/provider-config')).rejects.toMatchObject({ status: 401 });
+  expect(event).not.toHaveBeenCalled();
+  event.mockRestore();
+});
+
 it('does not send an already cancelled request', async () => {
   const fetchMock = vi.fn(); vi.stubGlobal('fetch', fetchMock);
   const controller = new AbortController(); controller.abort();
@@ -50,11 +58,14 @@ it('handles snapshot downloads without AbortSignal.any and rejects cancelled bod
   await expect(pending).rejects.toMatchObject({ code: 'CANCELLED' });
 });
 
-it('waits up to 50 seconds for a model analysis with two provider calls', async () => {
+it.each([
+  ['/trade-ai/runs', { mode: 'model' }],
+  ['/provider-config/test', { channel: 'ai' }],
+])('waits up to 50 seconds for provider operation %s', async (path, body) => {
   vi.useFakeTimers();
   const fetchMock = vi.fn(() => new Promise(() => {}));
   vi.stubGlobal('fetch', fetchMock);
-  const pending = workspaceRequest('/trade-ai/runs', { method: 'POST', body: { mode: 'model' } });
+  const pending = workspaceRequest(path, { method: 'POST', body });
   const settled = vi.fn();
   const check = expect(pending).rejects.toMatchObject({ code: 'TIMEOUT', message: expect.stringContaining('50 秒') }).then(settled);
   await vi.advanceTimersByTimeAsync(49999);

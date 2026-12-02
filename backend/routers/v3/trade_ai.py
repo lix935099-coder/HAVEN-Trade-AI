@@ -12,6 +12,7 @@ from ...services.trade_ai_provider import provider_status
 
 from ...services.trade_ai_engine import AiFailure
 from ...services.trade_policy_search import search_policy_sources
+from ...services.personal_providers import ConfigStore, ConfigError, search as personal_search
 
 router = APIRouter(prefix='/api/v3/trade/workspace/trade-ai', tags=['Trade AI Assistance'], dependencies=[Depends(prevent_cache)])
 
@@ -19,10 +20,19 @@ router = APIRouter(prefix='/api/v3/trade/workspace/trade-ai', tags=['Trade AI As
 @router.get('/status')
 def status(request: Request, store: Store):
     configured = provider_status()
-    observation = store_call(TradeAiStore(store).last_model_observation, configured['model'])
+    user = auth_call(ReviewAuth(store).session_user, request.cookies.get(COOKIE))
+    try:
+        personal = ConfigStore().get(user['id']) if user else None
+    except ConfigError:
+        raise HTTPException(503, '个人配置暂时不可用。') from None
+    if personal and personal['ai']['provider'] != 'deployment':
+        ai = personal['ai']
+        configured = {**configured, 'provider': ai['provider'], 'configured': bool(ai['api_key']), 'model': ai['model'], 'configuration_issue': None}
+    observation = store_call(TradeAiStore(store).last_model_observation, configured['model'], user['id'] if user else None,
+                             personal['revision'] if personal else 'deployment')
     configured['last_model_observation'] = observation
     configured['live_verified'] = bool(configured['configured'] and observation and observation['status'] == 'COMPLETED')
-    return {**configured, 'user': auth_call(ReviewAuth(store).session_user, request.cookies.get(COOKIE))}
+    return {**configured, 'configuration_source': 'personal' if personal else 'deployment', 'user': user}
 
 
 @router.get('/runs')
@@ -38,6 +48,8 @@ def run_detail(run_id: UUID, actor: Actor, store: Store):
 @router.post('/runs', status_code=202)
 def analyze(body: AnalysisRequest, actor: Actor, store: Store):
     try: return auth_call(TradeAiStore(store).enqueue, actor, body)
+    except ConfigError:
+        raise HTTPException(503, '个人配置暂时不可用。') from None
     except HTTPException as error:
         if error.status_code == 409:
             raise HTTPException(409, '该分析请求 ID 已用于其他输入，请创建新请求。') from error
@@ -54,11 +66,15 @@ def policy_search(body: PolicySearchRequest, actor: Actor):
     if actor['role'] not in {'admin', 'reviewer'}:
         raise HTTPException(403, '仅管理员和审核员可发起联网搜索。')
     try:
-        return search_policy_sources(body.query)
+        configuration = ConfigStore().get(actor['id'])
+        return personal_search(configuration, body.query) if configuration else search_policy_sources(body.query)
+    except ConfigError:
+        raise HTTPException(503, '个人配置暂时不可用。') from None
     except AiFailure as error:
         status, detail = {
             'PROVIDER_NOT_CONFIGURED': (503, '尚未配置方舟模型。'),
             'SEARCH_ACCESS_DENIED': (503, '方舟拒绝搜索调用，请检查组件开通状态和权限。'),
             'PROVIDER_TIMEOUT': (504, '联网搜索超时，请稍后再试。'),
-        }.get(error.code, (502, '方舟搜索暂时不可用，请稍后再试。'))
+            'SEARCH_DISABLED': (409, '个人设置已关闭联网搜索。'),
+        }.get(error.code, (502, '搜索服务暂时不可用，请检查个人配置。'))
         raise HTTPException(status, detail) from None

@@ -13,3 +13,4 @@ python-multipart>=0.0.6
 psycopg2-binary>=2.9.9
 markdown2>=2.5.3
 pypdf==7.1.1
+cryptography>=44.0.0
